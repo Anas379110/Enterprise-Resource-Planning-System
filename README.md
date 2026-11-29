@@ -1,8 +1,7 @@
 # Enterprise Resource Planning (ERP) System
 **Enterprise Resource Planning (ERP) System** · Category: Software Engineering
 
-> This project is for a specific company/client, and the source code is not published.
-> Private client work — the source code is not public.
+> The source code is not published in this repository.
 
 ## Project Overview
 An integrated ERP system covering HR, Inventory, Finance, and Reporting.
