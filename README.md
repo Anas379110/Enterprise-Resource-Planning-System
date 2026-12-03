@@ -15,7 +15,7 @@ An integrated ERP covering HR, Inventory, Finance and Reporting for a small manu
 
 ## Engineering
 - One Docker image per service, Kubernetes manifests in `k8s/`.
-- CI on GitHub Actions: restore, build, unit and architecture tests, dependency vulnerability audit, one Docker build per service, kubeconform validation of the manifests and a kind-cluster apply, plus the web build. A Jenkinsfile mirrors the same stages.
+- CI on GitHub Actions: restore, build, unit and architecture tests, dependency vulnerability audit, one Docker build per service, kubeconform validation of the manifests and a kind-cluster apply, plus the web build. The Jenkinsfile is executed on Jenkins running in a container inside CI (ephemeral GitHub Actions runner, no standing Jenkins server) and passes the same stages: Restore, Build, Test, Docker, Manifests.
 - Deployed on Render (free tier) as five Docker services in Frankfurt plus two static sites (production and preview) built from `web/`. PostgreSQL on Supabase with one schema per service. Cache on Upstash Redis: the combined dashboard payload is cached for 60 seconds (verified against the live keyspace).
 - Free-tier instances sleep after about 15 minutes idle; the first request after idle took 13 to 24 seconds per service in measurement, warm responses around 0.3 seconds.
 - Redis cache when `REDIS_CONNECTION` is set, in-memory cache otherwise.
