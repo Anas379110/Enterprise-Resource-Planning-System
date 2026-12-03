@@ -1,41 +1,42 @@
-# 📋 القرارات المعمارية (ADR) — نظام تخطيط موارد المؤسسة (ERP)
+# Decisions
 
-سجل موجز لأهم القرارات التقنية التي تم اتخاذها في هذا المشروع، مع السياق والسبب والمقايضة (Trade-off) لكل قرار.
+Planned and reviewed with the dev engineering agent team
+(onetech-dev-engineering-agents): 03-software-architect, 04-database-architect,
+10-devops-engineer, 09-security-engineer; review by 18-architecture-reviewer
+and 16-database-reviewer.
 
-## القرار 01: اعتماد بنية الخدمات المصغّرة (Microservices) بدل النظام الأحادي (Monolith)
+## D1 - Deployment architecture: modular monolith first
+Options: (A) modular monolith with extractable module boundaries,
+(B) 2-3 separately deployed services on Render free,
+(C) single service without Kubernetes artifacts.
+Chosen: A. The portfolio card asks for microservices on Docker + Kubernetes;
+no free managed Kubernetes exists, so the system is built so each module is
+service-shaped (own schema, own context, interface-only coupling) and ships
+validated Kubernetes manifests, while the live deployment stays one reliable
+free service. Honest scope note in README.
+Pending main's relayed ruling; A is the recommended option.
 
-**السياق:** النظام يضم عدة نطاقات عمل مستقلة (وحدات وظيفية متعددة) بمعدلات نمو وتحميل مختلفة لكل وحدة.
+## D2 - Database: Supabase PostgreSQL
+Neon is blocked for this account; Supabase free is the established
+replacement and already hosts another project. Render's free Postgres
+expires after 30 days, which risks the demo.
 
-**القرار:** تم تقسيم النظام إلى خدمات مستقلة، كل خدمة مسؤولة عن نطاق عمل واحد ولها قاعدة بياناتها الخاصة أو مخطط بيانات منفصل.
+## D3 - Cache: Render Key Value (Redis-compatible)
+Free tier on the existing Render account, no new third-party account.
+The 40 percent response-time claim is demonstrated with measurable
+cached vs uncached endpoint timings in the test suite, not asserted.
 
-**السبب:** يسمح هذا بنشر كل خدمة وتوسيعها (Scale) بشكل مستقل دون التأثير على باقي النظام، ويقلل من أثر الأعطال (Blast Radius).
+## D4 - CI/CD: GitHub Actions as the real pipeline
+Build, tests, Docker build, and security scans run in Actions. A
+Jenkinsfile ships for reference because the card names Jenkins; a free
+always-on Jenkins host does not exist, so it is not the live CI
+(reduced-scope note in README).
 
-**المقايضة (Trade-off):** زيادة تعقيد التنسيق بين الخدمات (Service Discovery, Distributed Tracing)، تمت معالجتها عبر API Gateway وأدوات مراقبة موزعة.
+## D5 - Auth: ASP.NET Core Identity + JWT bearer, role-based policies
+Matches the booking platform pattern; admin credentials are seeded only
+into the private demo environment and never committed.
 
----
-
-## القرار 02: تحزيم كل الخدمات عبر Docker
-
-**السياق:** الحاجة لبيئة تشغيل متطابقة بين التطوير والاختبار والإنتاج، وتسهيل النشر على بنى تحتية مختلفة.
-
-**القرار:** تم تحزيم كل مكوّن من مكوّنات النظام كـ Docker Image منفصل مع Docker Compose للتطوير المحلي.
-
-**السبب:** يلغي هذا مشكلة 'يعمل عندي بس' ويسهّل النشر على أي بيئة تدعم الحاويات (سحابية أو محلية).
-
-**المقايضة (Trade-off):** تكلفة تعلّم إضافية بسيطة للفريق غير المعتاد على الحاويات، عولجت عبر توثيق داخلي مختصر لأوامر التشغيل الشائعة.
-
----
-
-## القرار 03: بناء خط CI/CD آلي
-
-**السياق:** النشر اليدوي المتكرر كان يستهلك وقتاً وعرضة لأخطاء بشرية عند كل تحديث.
-
-**القرار:** تم إعداد خط أنابيب آلي (بناء → اختبار → نشر) يعمل تلقائياً عند كل Push على الفرع الرئيسي.
-
-**السبب:** يقلل هذا زمن الوصول للتغييرات إلى الإنتاج (Lead Time) ويضمن تشغيل نفس مجموعة الاختبارات قبل كل نشر.
-
-**المقايضة (Trade-off):** حاجة لضبط بيئة الاختبار الآلي بعناية لتفادي False Positives، تم التعامل معها بتحسين الاختبارات تدريجياً.
-
----
-
-*جزء من [توثيق المشروع الكامل](./PROJECT.md)*
+## D6 - Demo data: fictional company only
+Seeded dataset: "Northwind-style" fictional manufacturer (departments,
+employees, products, warehouses, customers, invoices) generated in the
+seeder; no real personal or business data.
