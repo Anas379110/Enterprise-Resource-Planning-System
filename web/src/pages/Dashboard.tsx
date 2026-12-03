@@ -58,6 +58,8 @@ export default function Dashboard() {
   const openInvoices = extra?.invoices.filter(i => i.balance > 0).length ?? 0
   const byCategory = new Map<string, number>()
   extra?.products.forEach(p => byCategory.set(p.category, (byCategory.get(p.category) ?? 0) + p.stock.reduce((a, s) => a + s.quantity, 0)))
+  const byStatus = new Map<string, number>()
+  extra?.invoices.forEach(i => byStatus.set(i.status, (byStatus.get(i.status) ?? 0) + i.total))
   const collected = Math.max(0, data.revenue - data.receivables)
   const total = Math.max(1, collected + data.receivables)
 
@@ -92,6 +94,10 @@ export default function Dashboard() {
         <div className="panel">
           <h2>{t.stockByCategory}</h2>
           {extra ? <Bars unit={t.unitsOnHand} rows={[...byCategory.entries()].map(([label, value]) => ({ label, value }))} /> : <p className="loading">…</p>}
+        </div>
+        <div className="panel">
+          <h2>{t.invoicesByStatus}</h2>
+          {extra ? <Bars rows={[...byStatus.entries()].map(([label, value]) => ({ label, value: Math.round(value) }))} /> : <p className="loading">…</p>}
         </div>
         <div className="panel">
           <h2>{t.lowStock}</h2>
