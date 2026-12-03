@@ -4,6 +4,7 @@ services:
     runtime: docker
     rootDir: api
     plan: free
+    autoDeployTrigger: commit
     region: frankfurt
     healthCheckPath: /api/v1/health
     envVars:
@@ -40,6 +41,7 @@ services:
   - type: web
     name: lumina-erp-web
     runtime: static
+    autoDeployTrigger: commit
     rootDir: web
     buildCommand: npm ci && npm run build
     staticPublishPath: dist

@@ -35,7 +35,7 @@ export default function Dashboard() {
       </div>
       <h2>{t.lowStock}</h2>
       <table>
-        <thead><tr><th>SKU</th><th>{t.inventory}</th><th>Σ</th><th>≤</th></tr></thead>
+        <thead><tr><th>SKU</th><th>{t.inventory}</th><th>{t.onHand}</th><th>{t.reorderLevel}</th></tr></thead>
         <tbody>
           {data.lowStock.map(p => (
             <tr key={p.sku}><td>{p.sku}</td><td>{p.name}</td><td>{p.total}</td><td>{p.reorderLevel}</td></tr>
@@ -44,13 +44,14 @@ export default function Dashboard() {
       </table>
       <h2>{t.recentMovements}</h2>
       <table>
-        <thead><tr><th>SKU</th><th>Δ</th><th></th><th></th></tr></thead>
+        <thead><tr><th>SKU</th><th>{t.change}</th><th>{t.reason}</th><th>{t.date}</th></tr></thead>
         <tbody>
           {data.recentMovements.map((m, i) => (
             <tr key={i}><td>{m.sku}</td><td>{m.delta > 0 ? `+${m.delta}` : m.delta}</td><td>{m.reason}</td><td>{new Date(m.at).toLocaleDateString()}</td></tr>
           ))}
         </tbody>
       </table>
+      {data.recentMovements.length === 0 && <p className="loading">{t.noMovements}</p>}
     </section>
   )
 }

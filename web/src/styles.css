@@ -18,6 +18,7 @@ button, input { font: inherit; }
 .shell { display: flex; min-height: 100vh; }
 aside {
   width: 240px;
+  flex: 0 0 240px;
   padding: 2rem 1.5rem;
   border-inline-end: 1px solid var(--line);
   display: flex;

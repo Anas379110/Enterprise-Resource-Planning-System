@@ -91,7 +91,7 @@ export default function Finance() {
       <table>
         <thead><tr><th>{t.code}</th><th>{t.name}</th><th>{t.type}</th><th>{t.balance}</th></tr></thead>
         <tbody>
-          {accounts.map(a => (
+          {[...accounts].sort((x, y) => x.code.localeCompare(y.code)).map(a => (
             <tr key={a.id}><td>{a.code}</td><td>{a.name}</td><td>{a.type}</td><td>{money(a.balance)}</td></tr>
           ))}
         </tbody>
