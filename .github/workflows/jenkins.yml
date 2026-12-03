@@ -1,0 +1,17 @@
+name: Jenkins (container)
+
+# Runs the repo's Jenkinsfile on a real Jenkins controller inside a container,
+# as an experiment. GitHub Actions remains the primary CI.
+on:
+  workflow_dispatch:
+  push:
+    branches: [render-microservices]
+
+jobs:
+  jenkinsfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the Jenkinsfile on Jenkins in a container
+        run: bash ci/jenkins-in-container.sh
