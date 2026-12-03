@@ -21,11 +21,11 @@ public class HrController(ErpDbContext db) : ControllerBase
             .Select(e => new { e.Id, e.FirstName, e.LastName, e.Email, e.HireDate, e.Salary,
                 department = e.Department!.Name, position = e.Position!.Title }).ToListAsync());
 
-    public record CreateEmployee(string FirstName, string LastName, string Email, DateOnly HireDate, decimal Salary, Guid DepartmentId, Guid PositionId);
+    public record CreateEmployeeRequest(string FirstName, string LastName, string Email, DateOnly HireDate, decimal Salary, Guid DepartmentId, Guid PositionId);
 
     [HttpPost("employees")]
     [Authorize(Policy = "ManagerUp")]
-    public async Task<IActionResult> CreateEmployee(CreateEmployee request)
+    public async Task<IActionResult> CreateEmployeeRequest(CreateEmployeeRequest request)
     {
         if (!await db.Departments.AnyAsync(d => d.Id == request.DepartmentId)) return BadRequest(new { error = "unknown department" });
         if (!await db.Positions.AnyAsync(p => p.Id == request.PositionId)) return BadRequest(new { error = "unknown position" });

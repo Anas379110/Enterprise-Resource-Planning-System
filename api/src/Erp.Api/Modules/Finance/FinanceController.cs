@@ -26,12 +26,12 @@ public class FinanceController(ErpDbContext db) : ControllerBase
             .Select(i => new { i.Id, i.Number, customer = i.Customer!.Name, status = i.Status.ToString(),
                 i.IssueDate, i.DueDate, total = i.Total, paid = i.Paid, balance = i.Balance }).ToListAsync());
 
-    public record CreateInvoice(Guid CustomerId, DateOnly IssueDate, DateOnly DueDate, List<CreateInvoiceLine> Lines);
-    public record CreateInvoiceLine(string Description, int Quantity, decimal UnitPrice);
+    public record CreateInvoiceRequest(Guid CustomerId, DateOnly IssueDate, DateOnly DueDate, List<CreateInvoiceLineRequest> Lines);
+    public record CreateInvoiceLineRequest(string Description, int Quantity, decimal UnitPrice);
 
     [HttpPost("invoices")]
     [Authorize(Policy = "ManagerUp")]
-    public async Task<IActionResult> CreateInvoice(CreateInvoice request)
+    public async Task<IActionResult> CreateInvoiceRequest(CreateInvoiceRequest request)
     {
         if (!await db.Customers.AnyAsync(c => c.Id == request.CustomerId)) return BadRequest(new { error = "unknown customer" });
         if (request.Lines.Count == 0) return BadRequest(new { error = "at least one line is required" });

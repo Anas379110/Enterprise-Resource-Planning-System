@@ -25,11 +25,11 @@ public class InventoryController(ErpDbContext db) : ControllerBase
             .Select(w => new { w.Id, w.Name, w.Location,
                 stock = w.StockLevels.Select(s => new { sku = s.Product!.Sku, s.Quantity }) }).ToListAsync());
 
-    public record CreateProduct(string Sku, string Name, Guid CategoryId, decimal UnitPrice, int ReorderLevel);
+    public record CreateProductRequest(string Sku, string Name, Guid CategoryId, decimal UnitPrice, int ReorderLevel);
 
     [HttpPost("products")]
     [Authorize(Policy = "ManagerUp")]
-    public async Task<IActionResult> CreateProduct(CreateProduct request)
+    public async Task<IActionResult> CreateProductRequest(CreateProductRequest request)
     {
         if (await db.Products.AnyAsync(p => p.Sku == request.Sku)) return Conflict(new { error = "sku already exists" });
         if (!await db.Categories.AnyAsync(c => c.Id == request.CategoryId)) return BadRequest(new { error = "unknown category" });
@@ -45,12 +45,12 @@ public class InventoryController(ErpDbContext db) : ControllerBase
             .Select(p => new { p.Id, supplier = p.Supplier!.Name, status = p.Status.ToString(), p.CreatedAt,
                 lines = p.Lines.Select(l => new { sku = l.Product!.Sku, l.Quantity, l.UnitCost }), total = p.Total }).ToListAsync());
 
-    public record CreatePurchaseOrder(Guid SupplierId, List<CreatePurchaseOrderLine> Lines);
-    public record CreatePurchaseOrderLine(Guid ProductId, int Quantity, decimal UnitCost);
+    public record CreatePurchaseOrderRequest(Guid SupplierId, List<CreatePurchaseOrderLineRequest> Lines);
+    public record CreatePurchaseOrderLineRequest(Guid ProductId, int Quantity, decimal UnitCost);
 
     [HttpPost("purchase-orders")]
     [Authorize(Policy = "ManagerUp")]
-    public async Task<IActionResult> CreatePurchaseOrder(CreatePurchaseOrder request)
+    public async Task<IActionResult> CreatePurchaseOrderRequest(CreatePurchaseOrderRequest request)
     {
         if (!await db.Suppliers.AnyAsync(s => s.Id == request.SupplierId)) return BadRequest(new { error = "unknown supplier" });
         if (request.Lines.Count == 0) return BadRequest(new { error = "at least one line is required" });
