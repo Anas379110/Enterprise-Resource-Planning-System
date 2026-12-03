@@ -1,0 +1,43 @@
+export type Lang = 'en' | 'ar'
+
+const en = {
+  appName: 'Lumina Woodworks',
+  appSub: 'Enterprise Resource Planning',
+  login: 'Sign in',
+  email: 'Email',
+  password: 'Password',
+  loginError: 'Invalid credentials',
+  dashboard: 'Dashboard',
+  hr: 'HR',
+  inventory: 'Inventory',
+  finance: 'Finance',
+  logout: 'Sign out',
+  headcount: 'Headcount',
+  pendingLeave: 'Pending leave',
+  lowStock: 'Low stock',
+  revenue: 'Revenue',
+  receivables: 'Receivables',
+  recentMovements: 'Recent stock movements',
+  welcome: 'Welcome back',
+}
+const ar: typeof en = {
+  appName: 'لومينا للأخشاب',
+  appSub: 'نظام تخطيط موارد المؤسسة',
+  login: 'تسجيل الدخول',
+  email: 'البريد الإلكتروني',
+  password: 'كلمة المرور',
+  loginError: 'بيانات الدخول غير صحيحة',
+  dashboard: 'لوحة التحكم',
+  hr: 'الموارد البشرية',
+  inventory: 'المخزون',
+  finance: 'المالية',
+  logout: 'تسجيل الخروج',
+  headcount: 'عدد الموظفين',
+  pendingLeave: 'إجازات معلقة',
+  lowStock: 'مخزون منخفض',
+  revenue: 'الإيرادات',
+  receivables: 'مستحقات',
+  recentMovements: 'حركات المخزون الأخيرة',
+  welcome: 'مرحباً بعودتك',
+}
+export const messages: Record<Lang, typeof en> = { en, ar }
