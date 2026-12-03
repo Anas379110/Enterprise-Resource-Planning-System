@@ -81,7 +81,7 @@ public static class ErpDefaults
 
         var frontendOrigin = config["FRONTEND_ORIGIN"] ?? "http://localhost:3000";
         builder.Services.AddCors(options =>
-            options.AddDefaultPolicy(policy => policy.WithOrigins(frontendOrigin).AllowAnyHeader().AllowAnyMethod()));
+            options.AddDefaultPolicy(policy => policy.WithOrigins(frontendOrigin.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).AllowAnyHeader().AllowAnyMethod()));
 
         var redisConnection = config["REDIS_CONNECTION"];
         if (config["CACHE_MODE"] == "none")
