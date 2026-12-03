@@ -82,7 +82,8 @@ button.ghost { background: none; color: var(--accent); border: 1px solid var(--a
 @media (max-width: 760px) {
   .shell { flex-direction: column; }
   aside { width: 100%; flex: 0 0 auto; border-inline-end: none; border-bottom: 1px solid var(--line); padding: 1rem 1.25rem; gap: 1rem; }
-  nav { flex-direction: row; flex-wrap: wrap; }
+  nav { flex-direction: row; flex-wrap: wrap; gap: 0.1rem; }
+  nav a { padding: 0.5rem 0.55rem; font-size: 0.95rem; }
   main { padding: 1.5rem 1.25rem; width: 100%; }
   .form-grid { grid-template-columns: 1fr; }
   .pay-inline { display: flex; }
