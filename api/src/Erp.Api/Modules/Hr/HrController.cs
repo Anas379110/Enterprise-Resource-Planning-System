@@ -25,7 +25,7 @@ public class HrController(ErpDbContext db) : ControllerBase
 
     [HttpPost("employees")]
     [Authorize(Policy = "ManagerUp")]
-    public async Task<IActionResult> CreateEmployeeRequest(CreateEmployeeRequest request)
+    public async Task<IActionResult> CreateEmployee(CreateEmployeeRequest request)
     {
         if (!await db.Departments.AnyAsync(d => d.Id == request.DepartmentId)) return BadRequest(new { error = "unknown department" });
         if (!await db.Positions.AnyAsync(p => p.Id == request.PositionId)) return BadRequest(new { error = "unknown position" });

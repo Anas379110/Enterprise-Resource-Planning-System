@@ -31,7 +31,7 @@ public class FinanceController(ErpDbContext db) : ControllerBase
 
     [HttpPost("invoices")]
     [Authorize(Policy = "ManagerUp")]
-    public async Task<IActionResult> CreateInvoiceRequest(CreateInvoiceRequest request)
+    public async Task<IActionResult> CreateInvoice(CreateInvoiceRequest request)
     {
         if (!await db.Customers.AnyAsync(c => c.Id == request.CustomerId)) return BadRequest(new { error = "unknown customer" });
         if (request.Lines.Count == 0) return BadRequest(new { error = "at least one line is required" });
