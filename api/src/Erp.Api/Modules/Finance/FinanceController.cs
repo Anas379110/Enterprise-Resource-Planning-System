@@ -8,7 +8,7 @@ namespace Erp.Api.Modules.Finance;
 [ApiController]
 [Route("api/v1/finance")]
 [Authorize]
-public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Distributed.IDistributedCache cache) : ControllerBase
+public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Distributed.IDistributedCache cache, Erp.Api.Infrastructure.ILedgerPosting ledger) : ControllerBase
 {
     [HttpGet("accounts")]
     public async Task<IActionResult> Accounts()
@@ -57,12 +57,8 @@ public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Dis
         if (invoice.Status != InvoiceStatus.Draft) return Conflict(new { error = "only a draft invoice can be posted" });
 
         invoice.Status = InvoiceStatus.Posted;
-        var receivables = await db.Accounts.FirstAsync(a => a.Code == "1300");
-        var revenue = await db.Accounts.FirstAsync(a => a.Code == "4010");
-        var entry = new JournalEntry { Memo = $"Invoice {invoice.Number} posted" };
-        entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = receivables.Id, Debit = invoice.Total, Credit = 0 });
-        entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = revenue.Id, Debit = 0, Credit = invoice.Total });
-        db.JournalEntries.Add(entry);
+        var posted = await ledger.StageAsync($"Invoice {invoice.Number} posted", "1300", "4010", invoice.Total);
+        if (!posted.Ok) return StatusCode(500, new { error = posted.Error });
         try
         {
             await db.SaveChangesAsync();
@@ -73,7 +69,7 @@ public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Dis
             return Conflict(new { error = "invoice changed concurrently; retry" });
         }
         await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
-        return Ok(new { invoice.Id, status = invoice.Status.ToString(), journalEntryId = entry.Id });
+        return Ok(new { invoice.Id, status = invoice.Status.ToString(), journalEntryId = posted.EntryId });
     }
 
     public record CreatePayment(decimal Amount, PaymentMethod Method);
@@ -95,12 +91,8 @@ public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Dis
         // Force the invoice row into the UPDATE so its xmin is checked even when
         // the status value is unchanged: two concurrent payments then conflict.
         db.Entry(invoice).Property(i => i.Status).IsModified = true;
-        var bank = await db.Accounts.FirstAsync(a => a.Code == "1020");
-        var receivables = await db.Accounts.FirstAsync(a => a.Code == "1300");
-        var entry = new JournalEntry { Memo = $"Payment on {invoice.Number}" };
-        entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = bank.Id, Debit = request.Amount, Credit = 0 });
-        entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = receivables.Id, Debit = 0, Credit = request.Amount });
-        db.JournalEntries.Add(entry);
+        var posted = await ledger.StageAsync($"Payment on {invoice.Number}", "1020", "1300", request.Amount);
+        if (!posted.Ok) return StatusCode(500, new { error = posted.Error });
         try
         {
             await db.SaveChangesAsync();

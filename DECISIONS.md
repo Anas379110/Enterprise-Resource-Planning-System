@@ -74,3 +74,8 @@ HMS demo project, under a dedicated database role that owns only those schemas.
 EnsureCreated skips a database that already holds tables, so startup probes
 identity.users and calls CreateTables when the ERP schema is missing.
 Alternatives rejected: pausing a live demo, a new Supabase account (needs approval).
+
+## D9 - Review follow-ups (code and architecture review, Dec 3)
+- Leave requests: managers and admins file for anyone, staff only for their own employee record (token email must match).
+- Ledger access: Inventory and Finance post journal entries through the ILedgerPosting seam in Infrastructure. Inventory no longer imports Finance types. Missing accounts return a clear 500 error instead of throwing, and an unbalanced entry is refused before save (the IsBalanced guard).
+- Redis: the claim that Redis has no code was wrong. Program.cs registers the Redis cache when REDIS_CONNECTION is set and falls back to memory otherwise; controllers invalidate the dashboard key. Docs stay as they are. The live demo runs on the memory fallback (no free Redis slot).

@@ -40,6 +40,7 @@ string ResolveConnectionString()
     }.ConnectionString;
 }
 builder.Services.AddDbContext<ErpDbContext>(options => options.UseNpgsql(ResolveConnectionString()));
+builder.Services.AddScoped<Erp.Api.Infrastructure.ILedgerPosting, Erp.Api.Modules.Finance.LedgerPostingService>();
 
 var jwtSecret = builder.Configuration["JWT_SECRET"];
 if (string.IsNullOrEmpty(jwtSecret))

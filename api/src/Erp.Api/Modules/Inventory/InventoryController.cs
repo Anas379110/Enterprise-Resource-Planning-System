@@ -1,5 +1,5 @@
 using Erp.Api.Data;
-using Erp.Api.Modules.Finance;
+using Erp.Api.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +9,7 @@ namespace Erp.Api.Modules.Inventory;
 [ApiController]
 [Route("api/v1/inventory")]
 [Authorize]
-public class InventoryController(ErpDbContext db, Microsoft.Extensions.Caching.Distributed.IDistributedCache cache) : ControllerBase
+public class InventoryController(ErpDbContext db, Microsoft.Extensions.Caching.Distributed.IDistributedCache cache, ILedgerPosting ledger) : ControllerBase
 {
     [HttpGet("products")]
     public async Task<IActionResult> Products() =>
@@ -91,12 +91,8 @@ public class InventoryController(ErpDbContext db, Microsoft.Extensions.Caching.D
         }
         po.Status = PurchaseOrderStatus.Received;
 
-        var inventoryAccount = await db.Accounts.FirstAsync(a => a.Code == "1200");
-        var payableAccount = await db.Accounts.FirstAsync(a => a.Code == "2010");
-        var entry = new JournalEntry { Memo = $"PO {id:N} received" };
-        entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = inventoryAccount.Id, Debit = po.Total, Credit = 0 });
-        entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = payableAccount.Id, Debit = 0, Credit = po.Total });
-        db.JournalEntries.Add(entry);
+        var posted = await ledger.StageAsync($"PO {id:N} received", "1200", "2010", po.Total);
+        if (!posted.Ok) return StatusCode(500, new { error = posted.Error });
 
         try
         {
@@ -108,6 +104,6 @@ public class InventoryController(ErpDbContext db, Microsoft.Extensions.Caching.D
             return Conflict(new { error = "purchase order changed concurrently; retry" });
         }
         await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
-        return Ok(new { po.Id, status = po.Status.ToString(), journalEntryId = entry.Id });
+        return Ok(new { po.Id, status = po.Status.ToString(), journalEntryId = posted.EntryId });
     }
 }
