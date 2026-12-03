@@ -5,11 +5,15 @@ set -euo pipefail
 ADMIN_PASS="$(head -c 24 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9')"
 WORK="$PWD"
 JH="$WORK/ci/.jenkins-home"
-mkdir -p "$JH/init.groovy.d"
+INITG="$WORK/ci/.jenkins-init"
+mkdir -p "$JH" "$INITG"
+# The host daemon must resolve the same workspace path the container uses, so the
+# default JENKINS_HOME path /var/jenkins_home must exist on the host too.
+sudo ln -sfn "$JH" /var/jenkins_home
 
 # JENKINS_HOME is mounted at the SAME path inside and outside the container so the
 # Docker stage's `docker build` (host daemon via mounted socket) sees workspace paths.
-cat > "$JH/init.groovy.d/01-setup.groovy" <<'GROOVY'
+cat > "$INITG/01-setup.groovy" <<'GROOVY'
 import jenkins.model.*
 import hudson.security.*
 import jenkins.model.JenkinsLocationConfiguration
@@ -24,11 +28,11 @@ JenkinsLocationConfiguration.get().setUrl("http://localhost:8080/")
 instance.save()
 GROOVY
 
-docker run -d --name jenkins \
+docker run -d --name jenkins -u 0 \
   -e ADMIN_PASS="$ADMIN_PASS" \
-  -e JENKINS_HOME="$JH" \
   -e JAVA_OPTS="-Djenkins.install.runSetupWizard=false" \
-  -v "$JH:$JH" \
+  -v "$INITG:/usr/share/jenkins/ref/init.groovy.d:ro" \
+  -v "$JH:/var/jenkins_home" \
   -v /var/run/docker.sock:/var/run/docker.sock \
   jenkins/jenkins:lts-jdk17 >/dev/null
 trap 'docker rm -f jenkins >/dev/null 2>&1 || true' EXIT
