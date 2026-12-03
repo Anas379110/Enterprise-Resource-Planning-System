@@ -58,8 +58,10 @@ wait_boot 2
 echo "Installing build tools inside the container (dotnet SDK, docker CLI, kubeconform)..."
 docker exec -u 0 jenkins bash -c '
   set -e
-  apt-get update -qq >/dev/null
-  apt-get install -y -qq curl ca-certificates docker-cli libicu72 >/dev/null
+  apt-get update -qq
+  apt-get install -y -qq curl ca-certificates libicu72
+  curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.5.1.tgz | tar -xz -C /usr/local/bin --strip-components=1 docker/docker
+  docker --version
   curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
   bash /tmp/dotnet-install.sh --channel 8.0 --install-dir /usr/share/dotnet >/dev/null
   ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet
