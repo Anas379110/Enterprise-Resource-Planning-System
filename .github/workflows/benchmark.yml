@@ -24,6 +24,7 @@ jobs:
       APPLY_MIGRATIONS: "true"
       SEED_DEMO_DATA: "true"
       ASPNETCORE_ENVIRONMENT: Production
+      RATE_LIMIT_PER_MINUTE: "1000000"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
