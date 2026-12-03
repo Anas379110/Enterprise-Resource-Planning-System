@@ -84,3 +84,10 @@ button.ghost { background: none; color: var(--accent); border: 1px solid var(--a
   main { padding: 1.5rem 1.25rem; }
   .side-foot { flex-direction: row; align-items: center; flex-wrap: wrap; margin-top: 0; }
 }
+.row-actions { white-space: nowrap; }
+.row-actions button { padding: 0.35rem 0.8rem; margin-inline-end: 0.4rem; font-size: 0.85rem; }
+.pay-inline input { width: 7rem; padding: 0.35rem; margin-inline-end: 0.4rem; border: 1px solid var(--border, #ccc); border-radius: 6px; }
+tr.low td { color: #b45309; font-weight: 600; }
+.field-inline { display: flex; gap: 0.6rem; align-items: center; }
+.field-inline select { padding: 0.4rem; border-radius: 6px; border: 1px solid var(--border, #ccc); font: inherit; }
+.journal-lines { font-size: 0.8rem; color: var(--muted, #666); margin-top: 0.3rem; }
