@@ -9,7 +9,7 @@ namespace Erp.Api.Modules.Inventory;
 [ApiController]
 [Route("api/v1/inventory")]
 [Authorize]
-public class InventoryController(ErpDbContext db) : ControllerBase
+public class InventoryController(ErpDbContext db, Microsoft.Extensions.Caching.Distributed.IDistributedCache cache) : ControllerBase
 {
     [HttpGet("products")]
     public async Task<IActionResult> Products() =>
@@ -36,6 +36,7 @@ public class InventoryController(ErpDbContext db) : ControllerBase
         var product = new Product { Sku = request.Sku, Name = request.Name, CategoryId = request.CategoryId, UnitPrice = request.UnitPrice, ReorderLevel = request.ReorderLevel };
         db.Products.Add(product);
         await db.SaveChangesAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Created($"/api/v1/inventory/products/{product.Id}", new { product.Id });
     }
 
@@ -60,6 +61,7 @@ public class InventoryController(ErpDbContext db) : ControllerBase
         po.Lines.AddRange(request.Lines.Select(l => new PurchaseOrderLine { PurchaseOrder = po, ProductId = l.ProductId, Quantity = l.Quantity, UnitCost = l.UnitCost }));
         db.PurchaseOrders.Add(po);
         await db.SaveChangesAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Created($"/api/v1/inventory/purchase-orders/{po.Id}", new { po.Id });
     }
 
@@ -98,6 +100,7 @@ public class InventoryController(ErpDbContext db) : ControllerBase
 
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Ok(new { po.Id, status = po.Status.ToString(), journalEntryId = entry.Id });
     }
 }

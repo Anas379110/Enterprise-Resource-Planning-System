@@ -40,3 +40,12 @@ into the private demo environment and never committed.
 Seeded dataset: "Northwind-style" fictional manufacturer (departments,
 employees, products, warehouses, customers, invoices) generated in the
 seeder; no real personal or business data.
+
+## D7 Cache: Redis via IDistributedCache, memory fallback
+Decision: cache through the IDistributedCache abstraction. Redis (StackExchangeRedis)
+when REDIS_CONNECTION is set, in-memory distributed cache otherwise so local dev and
+CI need no Redis. First cached read: reporting dashboard, 60 second TTL, invalidated
+on every write that feeds it (HR, inventory, finance mutations, after transaction
+commit). Rationale: abstraction keeps the code host-agnostic; invalidation-after-commit
+prevents caching uncommitted state. Revisit when: cached reads spread beyond the
+dashboard or TTL staleness becomes visible in the UI.

@@ -59,6 +59,12 @@ var frontendOrigin = builder.Configuration["FRONTEND_ORIGIN"] ?? "http://localho
 builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy => policy.WithOrigins(frontendOrigin).AllowAnyHeader().AllowAnyMethod()));
 
+var redisConnection = builder.Configuration["REDIS_CONNECTION"];
+if (!string.IsNullOrEmpty(redisConnection))
+    builder.Services.AddStackExchangeRedisCache(options => options.Configuration = redisConnection);
+else
+    builder.Services.AddDistributedMemoryCache();
+
 var app = builder.Build();
 
 app.UseCors();

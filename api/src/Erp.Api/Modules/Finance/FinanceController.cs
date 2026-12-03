@@ -8,7 +8,7 @@ namespace Erp.Api.Modules.Finance;
 [ApiController]
 [Route("api/v1/finance")]
 [Authorize]
-public class FinanceController(ErpDbContext db) : ControllerBase
+public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Distributed.IDistributedCache cache) : ControllerBase
 {
     [HttpGet("accounts")]
     public async Task<IActionResult> Accounts()
@@ -40,6 +40,7 @@ public class FinanceController(ErpDbContext db) : ControllerBase
         invoice.Lines.AddRange(request.Lines.Select(l => new InvoiceLine { Invoice = invoice, Description = l.Description, Quantity = l.Quantity, UnitPrice = l.UnitPrice }));
         db.Invoices.Add(invoice);
         await db.SaveChangesAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Created($"/api/v1/finance/invoices/{invoice.Id}", new { invoice.Id, invoice.Number });
     }
 
@@ -62,6 +63,7 @@ public class FinanceController(ErpDbContext db) : ControllerBase
         db.JournalEntries.Add(entry);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Ok(new { invoice.Id, status = invoice.Status.ToString(), journalEntryId = entry.Id });
     }
 
@@ -89,6 +91,7 @@ public class FinanceController(ErpDbContext db) : ControllerBase
         db.JournalEntries.Add(entry);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Ok(new { payment.Id, invoiceStatus = invoice.Status.ToString() });
     }
 

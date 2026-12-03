@@ -8,7 +8,7 @@ namespace Erp.Api.Modules.Hr;
 [ApiController]
 [Route("api/v1/hr")]
 [Authorize]
-public class HrController(ErpDbContext db) : ControllerBase
+public class HrController(ErpDbContext db, Microsoft.Extensions.Caching.Distributed.IDistributedCache cache) : ControllerBase
 {
     [HttpGet("departments")]
     public async Task<IActionResult> Departments() =>
@@ -32,6 +32,7 @@ public class HrController(ErpDbContext db) : ControllerBase
         var employee = new Employee { FirstName = request.FirstName, LastName = request.LastName, Email = request.Email, HireDate = request.HireDate, Salary = request.Salary, DepartmentId = request.DepartmentId, PositionId = request.PositionId };
         db.Employees.Add(employee);
         await db.SaveChangesAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Created($"/api/v1/hr/employees/{employee.Id}", new { employee.Id });
     }
 
@@ -54,6 +55,7 @@ public class HrController(ErpDbContext db) : ControllerBase
         var leave = new LeaveRequest { EmployeeId = request.EmployeeId, Type = request.Type, StartDate = request.StartDate, EndDate = request.EndDate, Reason = request.Reason };
         db.LeaveRequests.Add(leave);
         await db.SaveChangesAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Created($"/api/v1/hr/leave-requests/{leave.Id}", new { leave.Id });
     }
 
@@ -66,6 +68,7 @@ public class HrController(ErpDbContext db) : ControllerBase
         try { leave.Approve(); }
         catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
         await db.SaveChangesAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Ok(new { leave.Id, status = leave.Status.ToString() });
     }
 
@@ -78,6 +81,7 @@ public class HrController(ErpDbContext db) : ControllerBase
         try { leave.Reject(); }
         catch (InvalidOperationException ex) { return Conflict(new { error = ex.Message }); }
         await db.SaveChangesAsync();
+        await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Ok(new { leave.Id, status = leave.Status.ToString() });
     }
 }
