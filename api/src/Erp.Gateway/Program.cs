@@ -4,7 +4,11 @@ using Yarp.ReverseProxy.Configuration;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddErpDefaults();
 
-string Url(string key, string fallback) => (builder.Configuration[key] ?? fallback).TrimEnd('/');
+string Url(string key, string fallback)
+{
+    var value = (builder.Configuration[key] ?? fallback).TrimEnd('/');
+    return value.StartsWith("http") ? value : "https://" + value;
+}
 var services = new Dictionary<string, string>
 {
     ["identity"] = Url("IDENTITY_URL", "http://localhost:5081"),

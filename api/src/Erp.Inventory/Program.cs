@@ -6,7 +6,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddErpDefaults();
 builder.Services.AddDbContext<InventoryDbContext>(options => options.UseNpgsql(builder.Configuration.ConnectionString()));
 builder.Services.AddHttpClient("finance", client =>
-    client.BaseAddress = new Uri(builder.Configuration["FINANCE_URL"] ?? "http://localhost:5084"));
+    {
+        var url = builder.Configuration["FINANCE_URL"] ?? "http://localhost:5084";
+        client.BaseAddress = new Uri(url.StartsWith("http") ? url : "https://" + url);
+    });
 builder.Services.AddHostedService<LedgerOutboxWorker>();
 
 var app = builder.Build();
