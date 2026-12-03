@@ -18,8 +18,27 @@ jobs:
       - run: dotnet test api/ErpPlatform.sln -c Release --no-build --verbosity normal
       - name: Dependency vulnerability audit
         run: dotnet list api/ErpPlatform.sln package --vulnerable --include-transitive
-      - name: Docker build
-        run: docker build -t erp-api:ci api
+      - name: Docker build, one image per service
+        run: |
+          for s in Gateway Identity Hr Inventory Finance; do
+            docker build -t erp-$(echo $s | tr A-Z a-z):ci --build-arg SERVICE=Erp.$s api
+          done
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate manifests with kubeconform
+        run: |
+          curl -sL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -strict -summary k8s/
+      - name: Create a kind cluster and apply the manifests
+        uses: helm/kind-action@v1
+      - name: Apply
+        run: |
+          kubectl apply --dry-run=server -f k8s/
+          kubectl apply -f k8s/ --server-side --force-conflicts
+          kubectl -n erp get deploy
 
   web-build:
     runs-on: ubuntu-latest

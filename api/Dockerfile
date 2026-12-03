@@ -1,16 +1,14 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+ARG SERVICE=Erp.Gateway
 WORKDIR /src
-COPY ErpPlatform.sln ./
-COPY src/Erp.Api/Erp.Api.csproj src/Erp.Api/
-COPY tests/Erp.Tests/Erp.Tests.csproj tests/Erp.Tests/
-COPY tests/Erp.ArchitectureTests/Erp.ArchitectureTests.csproj tests/Erp.ArchitectureTests/
-RUN dotnet restore
-COPY . .
-RUN dotnet publish src/Erp.Api/Erp.Api.csproj -c Release -o /app/publish --no-restore
+COPY src/ src/
+RUN dotnet restore src/${SERVICE}/${SERVICE}.csproj
+RUN dotnet publish src/${SERVICE}/${SERVICE}.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
+ARG SERVICE=Erp.Gateway
 WORKDIR /app
 COPY --from=build /app/publish .
-ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_URLS=http://+:8080 SERVICE_DLL=${SERVICE}.dll
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "Erp.Api.dll"]
+ENTRYPOINT ["sh", "-c", "exec dotnet $SERVICE_DLL"]

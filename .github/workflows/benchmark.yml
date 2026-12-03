@@ -3,7 +3,7 @@ name: Benchmark
 on:
   workflow_dispatch:
   push:
-    paths: ["bench/**", ".github/workflows/benchmark.yml"]
+    paths: [".github/workflows/benchmark.yml"]
 
 jobs:
   redis-latency:
@@ -29,25 +29,38 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
-      - run: dotnet publish api/src/Erp.Api -c Release -o out
+      - run: |
+          for s in Identity Hr Inventory Finance Gateway; do dotnet publish api/src/Erp.$s -c Release -o out/$s; done
+      - name: Start the four services
+        run: |
+          i=1
+          for s in Identity Hr Inventory Finance; do
+            ASPNETCORE_URLS=http://localhost:508$i FINANCE_URL=http://localhost:5084 dotnet out/$s/Erp.$s.dll > svc-$s.log 2>&1 &
+            i=$((i+1))
+          done
+          for p in 5081 5082 5083 5084; do
+            for i in $(seq 1 60); do curl -sf http://localhost:$p/api/v1/health && break; sleep 1; done
+          done
       - name: Uncached run
         run: |
-          ASPNETCORE_URLS=http://localhost:5081 CACHE_MODE=none dotnet out/Erp.Api.dll > api-none.log 2>&1 &
-          for i in $(seq 1 40); do curl -sf http://localhost:5081/api/v1/health && break; sleep 1; done
-          python3 bench/bench.py http://localhost:5081 admin@luminawoodworks.example "$ADMIN_PASSWORD" 500 | tee none.json
-          pkill -f Erp.Api.dll || true
+          export IDENTITY_URL=http://localhost:5081 HR_URL=http://localhost:5082 INVENTORY_URL=http://localhost:5083 FINANCE_URL=http://localhost:5084
+          ASPNETCORE_URLS=http://localhost:5090 CACHE_MODE=none dotnet out/Gateway/Erp.Gateway.dll > gw-none.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://localhost:5090/api/v1/health && break; sleep 1; done
+          python3 bench/bench.py http://localhost:5090 admin@luminawoodworks.example "$ADMIN_PASSWORD" 500 | tee none.json
+          pkill -f Erp.Gateway.dll || true
       - name: Redis run
         run: |
-          ASPNETCORE_URLS=http://localhost:5082 REDIS_CONNECTION=localhost:6379 dotnet out/Erp.Api.dll > api-redis.log 2>&1 &
-          for i in $(seq 1 40); do curl -sf http://localhost:5082/api/v1/health && break; sleep 1; done
-          python3 bench/bench.py http://localhost:5082 admin@luminawoodworks.example "$ADMIN_PASSWORD" 500 | tee redis.json
-          pkill -f Erp.Api.dll || true
+          export IDENTITY_URL=http://localhost:5081 HR_URL=http://localhost:5082 INVENTORY_URL=http://localhost:5083 FINANCE_URL=http://localhost:5084
+          ASPNETCORE_URLS=http://localhost:5091 REDIS_CONNECTION=localhost:6379 dotnet out/Gateway/Erp.Gateway.dll > gw-redis.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://localhost:5091/api/v1/health && break; sleep 1; done
+          python3 bench/bench.py http://localhost:5091 admin@luminawoodworks.example "$ADMIN_PASSWORD" 500 | tee redis.json
+          pkill -f Erp.Gateway.dll || true
       - name: Summary
         run: |
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json
           a, b = json.load(open("none.json")), json.load(open("redis.json"))
-          print("Dashboard endpoint, 500 requests each, same build, same data")
+          print("Dashboard endpoint through the gateway (fans out to hr, inventory and finance), 500 requests each, same build, same data")
           for k in ("p50_ms", "p95_ms", "mean_ms"):
               print(f"{k}: uncached {a[k]} ms, redis {b[k]} ms, improvement {round((a[k]-b[k])/a[k]*100,1)} percent")
           PY

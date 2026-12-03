@@ -1,6 +1,6 @@
-using Erp.Api.Modules.Finance;
-using Erp.Api.Modules.Hr;
-using Erp.Api.Modules.Inventory;
+using Erp.Finance;
+using Erp.Hr;
+using Erp.Inventory;
 using Xunit;
 
 namespace Erp.Tests;

@@ -14,7 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Erp.Api\Erp.Api.csproj" />
+    <ProjectReference Include="..\..\src\Erp.Identity\Erp.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Erp.Hr\Erp.Hr.csproj" />
+    <ProjectReference Include="..\..\src\Erp.Inventory\Erp.Inventory.csproj" />
+    <ProjectReference Include="..\..\src\Erp.Finance\Erp.Finance.csproj" />
+    <ProjectReference Include="..\..\src\Erp.Shared\Erp.Shared.csproj" />
   </ItemGroup>
 
 </Project>

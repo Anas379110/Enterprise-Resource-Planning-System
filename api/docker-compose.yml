@@ -1,15 +1,37 @@
+x-common: &common
+  ConnectionStrings__DefaultConnection: Host=postgres;Database=erp;Username=erp;Password=erp-local
+  JWT_SECRET: local-dev-secret-change-me-0123456789abcdef
+  APPLY_MIGRATIONS: "true"
+  SEED_DEMO_DATA: "true"
+  FRONTEND_ORIGIN: http://localhost:3000
+  REDIS_CONNECTION: redis:6379
+  IDENTITY_URL: http://identity:8080
+  HR_URL: http://hr:8080
+  INVENTORY_URL: http://inventory:8080
+  FINANCE_URL: http://finance:8080
+
 services:
-  api:
-    build: .
+  gateway:
+    build: { context: ., args: { SERVICE: Erp.Gateway } }
     ports: ["5080:8080"]
-    environment:
-      ConnectionStrings__DefaultConnection: Host=postgres;Database=erp;Username=erp;Password=erp-local
-      JWT_SECRET: local-dev-secret-change-me
-      APPLY_MIGRATIONS: "true"
-      SEED_DEMO_DATA: "true"
-      FRONTEND_ORIGIN: http://localhost:3000
-      REDIS_CONNECTION: redis:6379
-    depends_on: [postgres, redis]
+    environment: *common
+    depends_on: [identity, hr, inventory, finance, redis]
+  identity:
+    build: { context: ., args: { SERVICE: Erp.Identity } }
+    environment: *common
+    depends_on: [postgres]
+  hr:
+    build: { context: ., args: { SERVICE: Erp.Hr } }
+    environment: *common
+    depends_on: [postgres]
+  inventory:
+    build: { context: ., args: { SERVICE: Erp.Inventory } }
+    environment: *common
+    depends_on: [postgres]
+  finance:
+    build: { context: ., args: { SERVICE: Erp.Finance } }
+    environment: *common
+    depends_on: [postgres]
   postgres:
     image: postgres:16-alpine
     environment:

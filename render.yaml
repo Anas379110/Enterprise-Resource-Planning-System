@@ -1,13 +1,16 @@
 services:
   - type: web
-    name: lumina-erp-api
+    name: lumina-erp-identity
     runtime: docker
     rootDir: api
+    dockerfilePath: ./Dockerfile
     plan: free
-    autoDeployTrigger: commit
+    autoDeployTrigger: "off"
     region: frankfurt
     healthCheckPath: /api/v1/health
     envVars:
+      - key: SERVICE
+        value: Erp.Identity
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
       - key: DB_HOST
@@ -26,18 +29,166 @@ services:
         value: erp-api
       - key: JWT_AUDIENCE
         value: erp-clients
+      - key: APPLY_MIGRATIONS
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "true"
       - key: ADMIN_EMAIL
         value: admin@luminawoodworks.example
       - key: ADMIN_PASSWORD
         sync: false
       - key: MANAGER_PASSWORD
         sync: false
+  - type: web
+    name: lumina-erp-hr
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    plan: free
+    autoDeployTrigger: "off"
+    region: frankfurt
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SERVICE
+        value: Erp.Hr
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DB_HOST
+        value: aws-0-eu-central-1.pooler.supabase.com
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: postgres
+      - key: DB_USER
+        value: erp_app.tioslbxwmbfvmlqkvfog
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_ISSUER
+        value: erp-api
+      - key: JWT_AUDIENCE
+        value: erp-clients
+      - key: APPLY_MIGRATIONS
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "true"
+  - type: web
+    name: lumina-erp-inventory
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    plan: free
+    autoDeployTrigger: "off"
+    region: frankfurt
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SERVICE
+        value: Erp.Inventory
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DB_HOST
+        value: aws-0-eu-central-1.pooler.supabase.com
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: postgres
+      - key: DB_USER
+        value: erp_app.tioslbxwmbfvmlqkvfog
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_ISSUER
+        value: erp-api
+      - key: JWT_AUDIENCE
+        value: erp-clients
+      - key: APPLY_MIGRATIONS
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: FINANCE_URL
+        sync: false
+  - type: web
+    name: lumina-erp-finance
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    plan: free
+    autoDeployTrigger: "off"
+    region: frankfurt
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SERVICE
+        value: Erp.Finance
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DB_HOST
+        value: aws-0-eu-central-1.pooler.supabase.com
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: postgres
+      - key: DB_USER
+        value: erp_app.tioslbxwmbfvmlqkvfog
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_ISSUER
+        value: erp-api
+      - key: JWT_AUDIENCE
+        value: erp-clients
+      - key: APPLY_MIGRATIONS
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "true"
+  - type: web
+    name: lumina-erp-api
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    plan: free
+    autoDeployTrigger: "off"
+    region: frankfurt
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SERVICE
+        value: Erp.Gateway
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DB_HOST
+        value: aws-0-eu-central-1.pooler.supabase.com
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: postgres
+      - key: DB_USER
+        value: erp_app.tioslbxwmbfvmlqkvfog
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_ISSUER
+        value: erp-api
+      - key: JWT_AUDIENCE
+        value: erp-clients
       - key: APPLY_MIGRATIONS
         value: "true"
       - key: SEED_DEMO_DATA
         value: "true"
       - key: FRONTEND_ORIGIN
         value: https://lumina-erp-web.onrender.com
+      - key: REDIS_CONNECTION
+        sync: false
+      - key: IDENTITY_URL
+        sync: false
+      - key: HR_URL
+        sync: false
+      - key: INVENTORY_URL
+        sync: false
+      - key: FINANCE_URL
+        sync: false
   - type: web
     name: lumina-erp-web
     runtime: static

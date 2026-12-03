@@ -3,44 +3,46 @@ using Xunit;
 
 namespace Erp.ArchitectureTests;
 
-// Module rule from ARCHITECTURE.md: entities of one module never reference
-// another module's types. Composition across modules happens in controllers
-// and application services, not in the domain model.
-public class ModuleBoundaryTests
+// Service rule from ARCHITECTURE.md: a service may reference Erp.Shared and nothing else of ours.
+// Services talk to each other over HTTP, never through code.
+public class ServiceBoundaryTests
 {
-    private static readonly string[] Modules = { "Identity", "Hr", "Inventory", "Finance" };
+    private static readonly Assembly[] Services =
+    {
+        typeof(Erp.Identity.User).Assembly,
+        typeof(Erp.Hr.Employee).Assembly,
+        typeof(Erp.Inventory.Product).Assembly,
+        typeof(Erp.Finance.Invoice).Assembly,
+    };
 
     [Fact]
-    public void Module_entities_do_not_reference_other_modules()
+    public void Services_reference_only_the_shared_library()
     {
-        var assembly = typeof(Erp.Api.Modules.Identity.User).Assembly;
         var violations = new List<string>();
-        foreach (var module in Modules)
-        {
-            var others = Modules.Where(m => m != module).Select(m => $"Erp.Api.Modules.{m}").ToArray();
-            var entityTypes = assembly.GetTypes()
-                .Where(t => t.Namespace == $"Erp.Api.Modules.{module}" && t.IsClass && !t.Name.EndsWith("Controller"));
-            foreach (var type in entityTypes)
-            {
-                var dependencies = type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                    .Select(p => p.PropertyType)
-                    .Concat(type.GetFields(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(f => f.FieldType))
-                    .SelectMany(Flatten);
-                foreach (var dep in dependencies)
-                    foreach (var other in others)
-                        if (dep.Namespace?.StartsWith(other) == true)
-                            violations.Add($"{type.FullName} -> {dep.FullName}");
-            }
-        }
+        foreach (var service in Services)
+            foreach (var reference in service.GetReferencedAssemblies())
+                if (reference.Name!.StartsWith("Erp.") && reference.Name != "Erp.Shared")
+                    violations.Add($"{service.GetName().Name} -> {reference.Name}");
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
     }
 
-    private static IEnumerable<Type> Flatten(Type type)
+    [Fact]
+    public void Each_service_owns_its_own_schema()
     {
-        yield return type;
-        if (type.IsGenericType)
-            foreach (var arg in type.GetGenericArguments())
-                foreach (var flat in Flatten(arg))
-                    yield return flat;
+        var expected = new Dictionary<string, string>
+        {
+            ["Erp.Identity"] = "identity", ["Erp.Hr"] = "hr", ["Erp.Inventory"] = "inventory", ["Erp.Finance"] = "finance",
+        };
+        foreach (var service in Services)
+        {
+            var context = service.GetTypes().Single(t => typeof(Microsoft.EntityFrameworkCore.DbContext).IsAssignableFrom(t));
+            var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder()
+                .UseNpgsql("Host=x;Database=x").Options;
+            var ctorOptions = typeof(Microsoft.EntityFrameworkCore.DbContextOptions<>).MakeGenericType(context);
+            var typed = Activator.CreateInstance(ctorOptions, options.Extensions.ToDictionary(e => e.GetType(), e => (object)e)) ;
+            using var db = (Microsoft.EntityFrameworkCore.DbContext)Activator.CreateInstance(context, typed)!;
+            var schemas = db.Model.GetEntityTypes().Select(e => e.GetSchema()).Distinct().ToList();
+            Assert.Equal(new[] { expected[service.GetName().Name!] }, schemas);
+        }
     }
 }
