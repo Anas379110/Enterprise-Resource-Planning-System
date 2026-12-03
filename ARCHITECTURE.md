@@ -1,23 +1,39 @@
-# 🏗️ المعمارية — نظام تخطيط موارد المؤسسة (ERP)
+# Architecture
 
-## نظرة عامة على المعمارية
-أكثر من 50,000 عملية يومية عبر وحدات النظام مجتمعة. المعمارية مبنية بشكل يضمن قابلية التوسع (Scalability) والصيانة (Maintainability) على المدى الطويل.
+ERP platform: one deployable backend with hard internal module boundaries
+(modular monolith), designed so any module can be extracted into a separate
+service without changing its contracts.
 
-## المكوّنات الرئيسية
-- **طبقة الاستقبال (API Gateway):** نقطة دخول موحّدة لكل الطلبات، تتولى التوجيه، تحديد المعدل (Rate Limiting)، والمصادقة الأولية.
-- **طبقة الخدمات (Services):** خدمات مستقلة، كل واحدة مسؤولة عن نطاق عمل محدد ولها منطقها ومخطط بياناتها الخاص.
-- **طبقة الاتصال غير المتزامن:** RabbitMQ لتمرير الأحداث بين الخدمات دون اقتران مباشر (Loose Coupling).
-- **طبقة البيانات:** قاعدة بيانات مخصصة لكل خدمة أو مجموعة خدمات مترابطة، مع طبقة تخزين مؤقت أمامها لتقليل الحمل.
-- **طبقة المراقبة:** تجميع السجلات (Logs) والمقاييس (Metrics) من كل خدمة في مكان مركزي لتتبع الأداء والأعطال.
+## Modules
+| Module | Owns | Key entities |
+| --- | --- | --- |
+| Identity & Access | users, roles, permissions | User, Role, Permission |
+| HR | people and time | Employee, Department, Position, LeaveRequest, AttendanceRecord |
+| Inventory | stock and purchasing | Product, Category, Warehouse, StockLevel, StockMovement, Supplier, PurchaseOrder |
+| Finance | money and documents | Account, JournalEntry, Invoice, Payment, Customer, Vendor |
+| Reporting | read models over the other modules | dashboard projections, no owned writes |
 
-## تدفّق البيانات (Data Flow)
-الطلب يدخل عبر API Gateway → يُوجَّه إلى الخدمة المعنية → الخدمة تعالج المنطق وتتفاعل مع قاعدة بياناتها → أي حدث ناتج يُنشر على طابور الرسائل لتستهلكه الخدمات المهتمة بشكل غير متزامن.
+Module rules: each module owns its schema (EF Core per-module DbContext),
+talks to other modules only through public application interfaces, and never
+reads another module's tables directly. Cross-module events (e.g.
+PurchaseOrderReceived -> stock increase -> journal posting) go through an
+in-process mediator so they can become outbox messages if a module is
+extracted later.
 
-## قابلية التوسّع (Scalability)
-النظام مصمم للتوسّع الأفقي (Horizontal Scaling) — يمكن تشغيل عدة نسخ من كل مكوّن خلف موازن حمولة (Load Balancer) دون تغيير في منطق العمل، وتمت مراعاة ذلك منذ مرحلة التصميم الأولى بدل تركه لمرحلة لاحقة.
+## Runtime view
+React SPA -> ASP.NET Core 8 API (controllers per module) -> PostgreSQL.
+Redis sits in front of read-heavy endpoints (catalogs, dashboards) with
+explicit invalidation on writes.
 
-## المرونة تجاه الأعطال (Resilience)
-تم اعتماد مبدأ الفشل الآمن (Fail Gracefully): مهلات زمنية (Timeouts) محددة لكل استدعاء خارجي، إعادة محاولة (Retry) محدودة مع تأخير تصاعدي (Exponential Backoff)، وحدود قاطعة (Circuit Breaker) لمنع انهيار متسلسل بين الخدمات المترابطة.
+## Deployment view
+- Live (free tier): Render web service (Docker) + Supabase PostgreSQL +
+  Render Key Value (Redis-compatible).
+- Local: docker compose with api, postgres, redis.
+- Kubernetes: manifests under k8s/ (deployments, services, config,
+  hpa), validated with kubectl client dry-run and runnable on minikube;
+  no live cloud cluster on the free tier.
 
----
-*جزء من [توثيق المشروع الكامل](./PROJECT.md)*
+## Testing
+Unit tests per module (domain + application), integration tests over the
+API with Testcontainers (postgres), architecture tests enforcing module
+boundaries (no cross-module DbContext usage).
