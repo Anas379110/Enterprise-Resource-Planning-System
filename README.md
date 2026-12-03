@@ -4,7 +4,7 @@
 Live: https://lumina-erp-web.onrender.com/ (English and Arabic, desktop and mobile)
 
 ## Project Overview
-An integrated ERP covering HR, Inventory, Finance and Reporting for a small manufacturer. Four modules share one PostgreSQL database, each in its own schema, behind one ASP.NET Core API and a React front end.
+An integrated ERP covering HR, Inventory, Finance and Reporting for a small manufacturer. Five ASP.NET Core services (identity, HR, inventory, finance and a YARP reverse-proxy gateway) share one PostgreSQL database, each in its own schema. A React front end talks only to the gateway, in English and Arabic with full RTL support.
 
 ## Modules
 - Identity: JWT sign-in with Admin, Manager and Staff roles.
@@ -14,8 +14,10 @@ An integrated ERP covering HR, Inventory, Finance and Reporting for a small manu
 - Reporting: dashboard with headcount, pending leave, revenue, receivables, low stock and recent movements.
 
 ## Engineering
-- Docker for the API and the web app, Kubernetes manifests in `k8s/`.
-- CI on GitHub Actions (build, unit tests, architecture tests), plus a Jenkinsfile.
+- One Docker image per service, Kubernetes manifests in `k8s/`.
+- CI on GitHub Actions: restore, build, unit and architecture tests, dependency vulnerability audit, one Docker build per service, kubeconform validation of the manifests and a kind-cluster apply, plus the web build. A Jenkinsfile mirrors the same stages.
+- Deployed on Render (free tier) as five Docker services in Frankfurt plus two static sites (production and preview) built from `web/`. PostgreSQL on Supabase with one schema per service. Cache on Upstash Redis: the combined dashboard payload is cached for 60 seconds (verified against the live keyspace).
+- Free-tier instances sleep after about 15 minutes idle; the first request after idle took 13 to 24 seconds per service in measurement, warm responses around 0.3 seconds.
 - Redis cache when `REDIS_CONNECTION` is set, in-memory cache otherwise.
 - Optimistic concurrency on invoices and purchase orders, rate limiting, CORS allow-list.
 - Architecture rules checked by tests: modules do not reference each other's entities.
