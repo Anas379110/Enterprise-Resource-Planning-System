@@ -18,9 +18,28 @@ builder.Services.AddControllers()
     });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddDbContext<ErpDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")
-        ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required")));
+// Either a full ConnectionStrings:DefaultConnection, or DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD
+// so the password can be set as its own secret on the host.
+string ResolveConnectionString()
+{
+    var full = builder.Configuration.GetConnectionString("DefaultConnection");
+    if (!string.IsNullOrWhiteSpace(full)) return full;
+    var host = builder.Configuration["DB_HOST"];
+    if (string.IsNullOrWhiteSpace(host))
+        throw new InvalidOperationException("ConnectionStrings:DefaultConnection or DB_HOST is required");
+    return new Npgsql.NpgsqlConnectionStringBuilder
+    {
+        Host = host,
+        Port = int.TryParse(builder.Configuration["DB_PORT"], out var port) ? port : 5432,
+        Database = builder.Configuration["DB_NAME"] ?? "postgres",
+        Username = builder.Configuration["DB_USER"],
+        Password = builder.Configuration["DB_PASSWORD"],
+        SslMode = Npgsql.SslMode.Require,
+        TrustServerCertificate = true,
+        SearchPath = "public",
+    }.ConnectionString;
+}
+builder.Services.AddDbContext<ErpDbContext>(options => options.UseNpgsql(ResolveConnectionString()));
 
 var jwtSecret = builder.Configuration["JWT_SECRET"];
 if (string.IsNullOrEmpty(jwtSecret))
