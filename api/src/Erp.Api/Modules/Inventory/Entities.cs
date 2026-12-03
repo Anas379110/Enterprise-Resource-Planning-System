@@ -67,6 +67,9 @@ public enum PurchaseOrderStatus { Draft, Sent, Received, Cancelled }
 public class PurchaseOrder
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    // Mapped to the Postgres xmin system column: EF includes it in the WHERE of
+    // every update, so a concurrent double-receive fails instead of duplicating.
+    public uint Version { get; set; }
     public Guid SupplierId { get; set; }
     public Supplier? Supplier { get; set; }
     public PurchaseOrderStatus Status { get; set; } = PurchaseOrderStatus.Draft;

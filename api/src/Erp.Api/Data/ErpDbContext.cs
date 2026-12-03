@@ -72,9 +72,11 @@ public class ErpDbContext(DbContextOptions<ErpDbContext> options) : DbContext(op
         });
         modelBuilder.Entity<StockMovement>(e => e.ToTable("stock_movements", "inventory"));
         modelBuilder.Entity<Supplier>(e => e.ToTable("suppliers", "inventory"));
+        modelBuilder.HasSequence<long>("invoice_number_seq", "finance");
         modelBuilder.Entity<PurchaseOrder>(e =>
         {
             e.ToTable("purchase_orders", "inventory");
+            e.Property(x => x.Version).IsRowVersion();
             e.Property(x => x.Status).HasConversion<string>();
             e.Ignore(x => x.Total);
         });
@@ -93,6 +95,7 @@ public class ErpDbContext(DbContextOptions<ErpDbContext> options) : DbContext(op
         modelBuilder.Entity<Invoice>(e =>
         {
             e.ToTable("invoices", "finance");
+            e.Property(x => x.Version).IsRowVersion();
             e.HasIndex(x => x.Number).IsUnique();
             e.Property(x => x.Status).HasConversion<string>();
             e.Ignore(x => x.Total);

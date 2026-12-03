@@ -4,6 +4,7 @@ using System.Text;
 using Erp.Api.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -17,6 +18,7 @@ public class AuthController(ErpDbContext db, IConfiguration config) : Controller
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
@@ -26,6 +28,8 @@ public class AuthController(ErpDbContext db, IConfiguration config) : Controller
         var secret = (config["JWT_SECRET"] ?? "dev-only-insecure-secret-change-me").PadRight(32, '0');
         var creds = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)), SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken(
+            issuer: config["JWT_ISSUER"] ?? "erp-api",
+            audience: config["JWT_AUDIENCE"] ?? "erp-clients",
             claims: new[]
             {
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),

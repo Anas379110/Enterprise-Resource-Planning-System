@@ -3,6 +3,7 @@ using Erp.Api.Modules.Finance;
 using Erp.Api.Modules.Hr;
 using Erp.Api.Modules.Identity;
 using Erp.Api.Modules.Inventory;
+using Microsoft.EntityFrameworkCore;
 
 namespace Erp.Api.Seed;
 
@@ -91,5 +92,8 @@ public static class DemoSeeder
         db.JournalEntries.Add(je);
 
         await db.SaveChangesAsync();
+        // Align the invoice-number sequence with the seeded INV-2026-001 so the
+        // first API-created invoice draws INV-2026-002, not a duplicate.
+        await db.Database.ExecuteSqlAsync($"SELECT setval('finance.invoice_number_seq', 1)");
     }
 }

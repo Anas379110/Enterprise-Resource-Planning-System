@@ -23,6 +23,9 @@ public enum InvoiceStatus { Draft, Posted, PartiallyPaid, Paid, Cancelled }
 public class Invoice
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    // Postgres xmin concurrency token: concurrent posts/payments conflict loudly
+    // instead of double-posting or overpaying.
+    public uint Version { get; set; }
     public string Number { get; set; } = "";
     public Guid CustomerId { get; set; }
     public Customer? Customer { get; set; }

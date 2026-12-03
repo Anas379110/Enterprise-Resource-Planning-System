@@ -49,3 +49,18 @@ on every write that feeds it (HR, inventory, finance mutations, after transactio
 commit). Rationale: abstraction keeps the code host-agnostic; invalidation-after-commit
 prevents caching uncommitted state. Revisit when: cached reads spread beyond the
 dashboard or TTL staleness becomes visible in the UI.
+
+## D8 Concurrency, numbering and token hardening (architecture review pass 1)
+Applied from the first architecture review of the skeleton:
+- PurchaseOrder and Invoice carry a Postgres xmin concurrency token; receive,
+  post and payment paths load state inside the transaction and map
+  DbUpdateConcurrencyException to 409. Payment forces the invoice row into the
+  UPDATE so the token is checked even when the status value is unchanged.
+- Invoice numbers come from a Postgres sequence (finance.invoice_number_seq)
+  instead of a row count; the seeder aligns the sequence with seeded rows.
+- JWT validation now pins issuer and audience (JWT_ISSUER/JWT_AUDIENCE,
+  defaults erp-api/erp-clients) and tokens carry them.
+- Login sits behind a stricter rate-limit policy (10/min per IP).
+Deferred to the next pass (P2): posting paths behind an application service
+boundary, FK covering indexes, richer input validation attributes,
+integration tests over Testcontainers.

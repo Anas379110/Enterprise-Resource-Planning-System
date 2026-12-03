@@ -35,8 +35,10 @@ public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Dis
     {
         if (!await db.Customers.AnyAsync(c => c.Id == request.CustomerId)) return BadRequest(new { error = "unknown customer" });
         if (request.Lines.Count == 0) return BadRequest(new { error = "at least one line is required" });
-        var count = await db.Invoices.CountAsync();
-        var invoice = new Invoice { Number = $"INV-2026-{(count + 1):000}", CustomerId = request.CustomerId, IssueDate = request.IssueDate, DueDate = request.DueDate };
+        // Numbers come from a Postgres sequence, not a row count: two concurrent
+        // creates can never draw the same number.
+        var next = await db.Database.SqlQuery<long>($"SELECT nextval('finance.invoice_number_seq') AS \"Value\"").FirstAsync();
+        var invoice = new Invoice { Number = $"INV-2026-{next:000}", CustomerId = request.CustomerId, IssueDate = request.IssueDate, DueDate = request.DueDate };
         invoice.Lines.AddRange(request.Lines.Select(l => new InvoiceLine { Invoice = invoice, Description = l.Description, Quantity = l.Quantity, UnitPrice = l.UnitPrice }));
         db.Invoices.Add(invoice);
         await db.SaveChangesAsync();
@@ -49,11 +51,11 @@ public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Dis
     [Authorize(Policy = "ManagerUp")]
     public async Task<IActionResult> PostInvoice(Guid id)
     {
+        await using var tx = await db.Database.BeginTransactionAsync();
         var invoice = await db.Invoices.Include(i => i.Lines).FirstOrDefaultAsync(i => i.Id == id);
         if (invoice is null) return NotFound();
         if (invoice.Status != InvoiceStatus.Draft) return Conflict(new { error = "only a draft invoice can be posted" });
 
-        await using var tx = await db.Database.BeginTransactionAsync();
         invoice.Status = InvoiceStatus.Posted;
         var receivables = await db.Accounts.FirstAsync(a => a.Code == "1300");
         var revenue = await db.Accounts.FirstAsync(a => a.Code == "4010");
@@ -61,8 +63,15 @@ public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Dis
         entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = receivables.Id, Debit = invoice.Total, Credit = 0 });
         entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = revenue.Id, Debit = 0, Credit = invoice.Total });
         db.JournalEntries.Add(entry);
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { error = "invoice changed concurrently; retry" });
+        }
         await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Ok(new { invoice.Id, status = invoice.Status.ToString(), journalEntryId = entry.Id });
     }
@@ -73,24 +82,34 @@ public class FinanceController(ErpDbContext db, Microsoft.Extensions.Caching.Dis
     [Authorize(Policy = "ManagerUp")]
     public async Task<IActionResult> AddPayment(Guid id, CreatePayment request)
     {
+        await using var tx = await db.Database.BeginTransactionAsync();
         var invoice = await db.Invoices.Include(i => i.Payments).Include(i => i.Lines).FirstOrDefaultAsync(i => i.Id == id);
         if (invoice is null) return NotFound();
         if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) return Conflict(new { error = "invoice is not payable" });
         if (request.Amount <= 0) return BadRequest(new { error = "amount must be positive" });
         if (request.Amount > invoice.Balance) return Conflict(new { error = "payment exceeds the invoice balance" });
 
-        await using var tx = await db.Database.BeginTransactionAsync();
         var payment = new Payment { InvoiceId = id, Amount = request.Amount, Method = request.Method };
         db.Payments.Add(payment);
         invoice.Status = invoice.Balance - request.Amount == 0 ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
+        // Force the invoice row into the UPDATE so its xmin is checked even when
+        // the status value is unchanged: two concurrent payments then conflict.
+        db.Entry(invoice).Property(i => i.Status).IsModified = true;
         var bank = await db.Accounts.FirstAsync(a => a.Code == "1020");
         var receivables = await db.Accounts.FirstAsync(a => a.Code == "1300");
         var entry = new JournalEntry { Memo = $"Payment on {invoice.Number}" };
         entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = bank.Id, Debit = request.Amount, Credit = 0 });
         entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = receivables.Id, Debit = 0, Credit = request.Amount });
         db.JournalEntries.Add(entry);
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { error = "invoice changed concurrently; retry" });
+        }
         await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Ok(new { payment.Id, invoiceStatus = invoice.Status.ToString() });
     }

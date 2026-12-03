@@ -71,13 +71,13 @@ public class InventoryController(ErpDbContext db, Microsoft.Extensions.Caching.D
     [Authorize(Policy = "ManagerUp")]
     public async Task<IActionResult> ReceivePurchaseOrder(Guid id, [FromQuery] Guid warehouseId)
     {
+        await using var tx = await db.Database.BeginTransactionAsync();
         var po = await db.PurchaseOrders.Include(p => p.Lines).FirstOrDefaultAsync(p => p.Id == id);
         if (po is null) return NotFound();
         if (po.Status == PurchaseOrderStatus.Received) return Conflict(new { error = "purchase order already received" });
         if (po.Status == PurchaseOrderStatus.Cancelled) return Conflict(new { error = "purchase order is cancelled" });
         if (!await db.Warehouses.AnyAsync(w => w.Id == warehouseId)) return BadRequest(new { error = "unknown warehouse" });
 
-        await using var tx = await db.Database.BeginTransactionAsync();
         foreach (var line in po.Lines)
         {
             var level = await db.StockLevels.FirstOrDefaultAsync(s => s.ProductId == line.ProductId && s.WarehouseId == warehouseId);
@@ -98,8 +98,15 @@ public class InventoryController(ErpDbContext db, Microsoft.Extensions.Caching.D
         entry.Lines.Add(new JournalLine { JournalEntry = entry, AccountId = payableAccount.Id, Debit = 0, Credit = po.Total });
         db.JournalEntries.Add(entry);
 
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { error = "purchase order changed concurrently; retry" });
+        }
         await cache.RemoveAsync(Erp.Api.Infrastructure.CacheKeys.Dashboard);
         return Ok(new { po.Id, status = po.Status.ToString(), journalEntryId = entry.Id });
     }
