@@ -9,6 +9,8 @@ services:
     region: frankfurt
     healthCheckPath: /api/v1/health
     envVars:
+      - key: PORT
+        value: "8080"
       - key: SERVICE
         value: Erp.Identity
       - key: ASPNETCORE_ENVIRONMENT
@@ -49,6 +51,8 @@ services:
     region: frankfurt
     healthCheckPath: /api/v1/health
     envVars:
+      - key: PORT
+        value: "8080"
       - key: SERVICE
         value: Erp.Hr
       - key: ASPNETCORE_ENVIRONMENT
@@ -83,6 +87,8 @@ services:
     region: frankfurt
     healthCheckPath: /api/v1/health
     envVars:
+      - key: PORT
+        value: "8080"
       - key: SERVICE
         value: Erp.Inventory
       - key: ASPNETCORE_ENVIRONMENT
@@ -119,6 +125,8 @@ services:
     region: frankfurt
     healthCheckPath: /api/v1/health
     envVars:
+      - key: PORT
+        value: "8080"
       - key: SERVICE
         value: Erp.Finance
       - key: ASPNETCORE_ENVIRONMENT
@@ -144,7 +152,7 @@ services:
       - key: SEED_DEMO_DATA
         value: "true"
   - type: web
-    name: lumina-erp-api
+    name: lumina-erp-gateway
     runtime: docker
     rootDir: api
     dockerfilePath: ./Dockerfile
@@ -153,6 +161,8 @@ services:
     region: frankfurt
     healthCheckPath: /api/v1/health
     envVars:
+      - key: PORT
+        value: "8080"
       - key: SERVICE
         value: Erp.Gateway
       - key: ASPNETCORE_ENVIRONMENT
@@ -178,7 +188,7 @@ services:
       - key: SEED_DEMO_DATA
         value: "true"
       - key: FRONTEND_ORIGIN
-        value: https://lumina-erp-web.onrender.com
+        value: https://lumina-erp-web.onrender.com,https://lumina-erp-web-next.onrender.com
       - key: REDIS_CONNECTION
         sync: false
       - key: IDENTITY_URL
@@ -189,6 +199,20 @@ services:
         sync: false
       - key: FINANCE_URL
         sync: false
+  - type: web
+    name: lumina-erp-web-next
+    runtime: static
+    autoDeployTrigger: commit
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://lumina-erp-gateway.onrender.com
   - type: web
     name: lumina-erp-web
     runtime: static
@@ -202,4 +226,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://lumina-erp-api-7imy.onrender.com
+        value: https://lumina-erp-gateway.onrender.com
