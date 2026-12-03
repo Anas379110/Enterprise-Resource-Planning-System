@@ -51,7 +51,16 @@ public class HrController(ErpDbContext db, Microsoft.Extensions.Caching.Distribu
     public async Task<IActionResult> CreateLeave(CreateLeaveRequest request)
     {
         if (request.EndDate < request.StartDate) return BadRequest(new { error = "end date before start date" });
-        if (!await db.Employees.AnyAsync(e => e.Id == request.EmployeeId)) return BadRequest(new { error = "unknown employee" });
+        var employee = await db.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Id == request.EmployeeId);
+        if (employee is null) return BadRequest(new { error = "unknown employee" });
+        // Managers and admins file leave for anyone; staff only for their own employee record.
+        if (!User.IsInRole("Admin") && !User.IsInRole("Manager"))
+        {
+            var email = User.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Email)?.Value
+                        ?? User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+            if (email is null || !string.Equals(email, employee.Email, StringComparison.OrdinalIgnoreCase))
+                return Forbid();
+        }
         var leave = new LeaveRequest { EmployeeId = request.EmployeeId, Type = request.Type, StartDate = request.StartDate, EndDate = request.EndDate, Reason = request.Reason };
         db.LeaveRequests.Add(leave);
         await db.SaveChangesAsync();

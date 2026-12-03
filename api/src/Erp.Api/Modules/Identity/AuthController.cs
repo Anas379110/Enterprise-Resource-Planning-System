@@ -35,6 +35,7 @@ public class AuthController(ErpDbContext db, IConfiguration config) : Controller
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(ClaimTypes.Role, user.Role.ToString()),
                 new Claim("name", user.FullName),
+                new Claim(JwtRegisteredClaimNames.Email, user.Email),
             },
             expires: DateTime.UtcNow.AddHours(12),
             signingCredentials: creds);
