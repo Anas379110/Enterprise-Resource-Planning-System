@@ -1,0 +1,55 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["bench/**", ".github/workflows/benchmark.yml"]
+
+jobs:
+  redis-latency:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: erp, POSTGRES_PASSWORD: erp-bench, POSTGRES_DB: erp }
+        ports: ["5432:5432"]
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      ConnectionStrings__DefaultConnection: Host=localhost;Database=erp;Username=erp;Password=erp-bench
+      JWT_SECRET: benchmark-secret-benchmark-secret-0123456789
+      ADMIN_PASSWORD: Bench-Only-Pass-12345
+      MANAGER_PASSWORD: Bench-Only-Pass-67890
+      APPLY_MIGRATIONS: "true"
+      SEED_DEMO_DATA: "true"
+      ASPNETCORE_ENVIRONMENT: Production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet publish api/src/Erp.Api -c Release -o out
+      - name: Uncached run
+        run: |
+          ASPNETCORE_URLS=http://localhost:5081 CACHE_MODE=none dotnet out/Erp.Api.dll > api-none.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://localhost:5081/api/v1/health && break; sleep 1; done
+          python3 bench/bench.py http://localhost:5081 admin@luminawoodworks.example "$ADMIN_PASSWORD" 500 | tee none.json
+          pkill -f Erp.Api.dll || true
+      - name: Redis run
+        run: |
+          ASPNETCORE_URLS=http://localhost:5082 REDIS_CONNECTION=localhost:6379 dotnet out/Erp.Api.dll > api-redis.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://localhost:5082/api/v1/health && break; sleep 1; done
+          python3 bench/bench.py http://localhost:5082 admin@luminawoodworks.example "$ADMIN_PASSWORD" 500 | tee redis.json
+          pkill -f Erp.Api.dll || true
+      - name: Summary
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          a, b = json.load(open("none.json")), json.load(open("redis.json"))
+          print("Dashboard endpoint, 500 requests each, same build, same data")
+          for k in ("p50_ms", "p95_ms", "mean_ms"):
+              print(f"{k}: uncached {a[k]} ms, redis {b[k]} ms, improvement {round((a[k]-b[k])/a[k]*100,1)} percent")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: bench-results, path: "*.json\n*.log" }

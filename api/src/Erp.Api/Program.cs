@@ -88,7 +88,9 @@ builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy => policy.WithOrigins(frontendOrigin).AllowAnyHeader().AllowAnyMethod()));
 
 var redisConnection = builder.Configuration["REDIS_CONNECTION"];
-if (!string.IsNullOrEmpty(redisConnection))
+if (builder.Configuration["CACHE_MODE"] == "none")
+    builder.Services.AddSingleton<Microsoft.Extensions.Caching.Distributed.IDistributedCache, Erp.Api.Infrastructure.NoCache>();
+else if (!string.IsNullOrEmpty(redisConnection))
     builder.Services.AddStackExchangeRedisCache(options => options.Configuration = redisConnection);
 else
     builder.Services.AddDistributedMemoryCache();
