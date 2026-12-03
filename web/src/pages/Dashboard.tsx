@@ -19,7 +19,7 @@ type Extra = { products: Product[]; departments: Department[]; invoices: Invoice
 
 const money = (n: number) => n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 
-function Bars({ rows, unit }: { rows: { label: string; value: number; warn?: boolean }[]; unit?: string }) {
+function Bars({ rows, unit, fmt }: { rows: { label: string; value: number; warn?: boolean }[]; unit?: string; fmt?: (n: number) => string }) {
   const max = Math.max(1, ...rows.map(r => r.value))
   return (
     <ul className="bars">
@@ -27,7 +27,7 @@ function Bars({ rows, unit }: { rows: { label: string; value: number; warn?: boo
         <li key={r.label}>
           <span className="bar-label">{r.label}</span>
           <span className="bar-track"><span className={r.warn ? 'bar-fill warn' : 'bar-fill'} style={{ width: `${(r.value / max) * 100}%` }} /></span>
-          <span className="bar-value">{r.value}{unit ? ` ${unit}` : ''}</span>
+          <span className="bar-value">{fmt ? fmt(r.value) : r.value}{unit ? ` ${unit}` : ''}</span>
         </li>
       ))}
     </ul>
@@ -75,7 +75,7 @@ export default function Dashboard() {
         <div className="stat"><span>{t.headcount}</span><strong>{data.headcount}</strong><small>{extra ? `${extra.departments.length} ${t.inDepartments}` : '\u00a0'}</small></div>
         <div className="stat"><span>{t.pendingLeave}</span><strong>{data.pendingLeave}</strong><small>{t.awaitingApproval}</small></div>
         <div className="stat"><span>{t.revenue}</span><strong>{money(data.revenue)}</strong><small>{money(collected)} {t.collected.toLowerCase()}</small></div>
-        <div className="stat"><span>{t.receivables}</span><strong>{money(data.receivables)}</strong><small>{extra ? `${openInvoices} ${t.openInvoices}` : '\u00a0'}</small></div>
+        <div className="stat"><span>{t.receivables}</span><strong>{money(data.receivables)}</strong><small>{extra ? `${t.openInvoices}: ${openInvoices}` : '\u00a0'}</small></div>
       </div>
 
       <div className="panel-grid">
@@ -97,7 +97,7 @@ export default function Dashboard() {
         </div>
         <div className="panel">
           <h2>{t.invoicesByStatus}</h2>
-          {extra ? <Bars rows={[...byStatus.entries()].map(([label, value]) => ({ label, value: Math.round(value) }))} /> : <p className="loading">…</p>}
+          {extra ? <Bars fmt={money} rows={[...byStatus.entries()].map(([label, value]) => ({ label, value: Math.round(value) }))} /> : <p className="loading">…</p>}
         </div>
         <div className="panel">
           <h2>{t.lowStock}</h2>
