@@ -59,7 +59,7 @@ echo "Installing build tools inside the container (dotnet SDK, docker CLI, kubec
 docker exec -u 0 jenkins bash -c '
   set -e
   apt-get update -qq >/dev/null
-  apt-get install -y -qq curl ca-certificates docker-cli >/dev/null
+  apt-get install -y -qq curl ca-certificates docker-cli libicu72 >/dev/null
   curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
   bash /tmp/dotnet-install.sh --channel 8.0 --install-dir /usr/share/dotnet >/dev/null
   ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet
