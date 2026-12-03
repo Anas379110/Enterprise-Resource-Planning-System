@@ -59,7 +59,9 @@ echo "Installing build tools inside the container (dotnet SDK, docker CLI, kubec
 docker exec -u 0 jenkins bash -c '
   set -e
   apt-get update -qq
-  apt-get install -y -qq curl ca-certificates libicu72
+  ICU=$(apt-cache search -n '^libicu[0-9]+$' | cut -d' ' -f1 | sort -V | tail -1)
+  echo "ICU package: $ICU"
+  apt-get install -y -qq curl ca-certificates "$ICU"
   curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.5.1.tgz | tar -xz -C /usr/local/bin --strip-components=1 docker/docker
   docker --version
   curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
