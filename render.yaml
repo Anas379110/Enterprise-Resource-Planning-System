@@ -213,3 +213,17 @@ services:
     envVars:
       - key: VITE_API_URL
         value: https://lumina-erp-gateway.onrender.com
+  - type: web
+    name: lumina-erp-web
+    runtime: static
+    autoDeployTrigger: commit
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://lumina-erp-gateway.onrender.com
