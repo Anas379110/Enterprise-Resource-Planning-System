@@ -11,16 +11,24 @@ namespace Erp.Api.Seed;
 // All people, suppliers and customers are invented; no real data.
 public static class DemoSeeder
 {
+    // No password is hard-coded. Without the env var a random one is used, so the
+    // account exists but nobody can sign in until the host sets a real secret.
+    private static string PasswordFromEnv(string name) =>
+        Environment.GetEnvironmentVariable(name) is { Length: > 0 } v
+            ? v
+            : Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+
     public static async Task SeedIfEmpty(ErpDbContext db)
     {
         if (db.Users.Any()) return;
 
         // identity (admin credentials come from env, never hard-coded)
         var adminEmail = Environment.GetEnvironmentVariable("ADMIN_EMAIL") ?? "admin@luminawoodworks.example";
-        var adminPassword = Environment.GetEnvironmentVariable("ADMIN_PASSWORD") ?? "Lumina!Demo2026";
+        var adminPassword = PasswordFromEnv("ADMIN_PASSWORD");
+        var managerPassword = PasswordFromEnv("MANAGER_PASSWORD");
         db.Users.AddRange(
             new User { Email = adminEmail, PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword), FullName = "Maya Khoury", Role = UserRole.Admin },
-            new User { Email = "manager@luminawoodworks.example", PasswordHash = BCrypt.Net.BCrypt.HashPassword("Lumina!Demo2026"), FullName = "Omar Haddad", Role = UserRole.Manager });
+            new User { Email = "manager@luminawoodworks.example", PasswordHash = BCrypt.Net.BCrypt.HashPassword(managerPassword), FullName = "Omar Haddad", Role = UserRole.Manager });
 
         // hr
         var production = new Department { Name = "Production" };
