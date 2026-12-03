@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useLang } from '../i18n/LangContext'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { login, user } = useAuth()
   const { t, toggle, lang } = useLang()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -22,6 +23,8 @@ export default function Login() {
       setBusy(false)
     }
   }
+
+  if (user) return <Navigate to="/" replace />
 
   return (
     <div className="login-wrap">
