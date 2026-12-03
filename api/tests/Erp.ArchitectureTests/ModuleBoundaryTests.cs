@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace Erp.ArchitectureTests;
@@ -35,12 +36,11 @@ public class ServiceBoundaryTests
         };
         foreach (var service in Services)
         {
-            var context = service.GetTypes().Single(t => typeof(Microsoft.EntityFrameworkCore.DbContext).IsAssignableFrom(t));
-            var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder()
-                .UseNpgsql("Host=x;Database=x").Options;
-            var ctorOptions = typeof(Microsoft.EntityFrameworkCore.DbContextOptions<>).MakeGenericType(context);
-            var typed = Activator.CreateInstance(ctorOptions, options.Extensions.ToDictionary(e => e.GetType(), e => (object)e)) ;
-            using var db = (Microsoft.EntityFrameworkCore.DbContext)Activator.CreateInstance(context, typed)!;
+            var context = service.GetTypes().Single(t => typeof(DbContext).IsAssignableFrom(t));
+            var builderType = typeof(DbContextOptionsBuilder<>).MakeGenericType(context);
+            var builder = (DbContextOptionsBuilder)Activator.CreateInstance(builderType)!;
+            builder.UseNpgsql("Host=x;Database=x");
+            using var db = (DbContext)Activator.CreateInstance(context, builder.Options)!;
             var schemas = db.Model.GetEntityTypes().Select(e => e.GetSchema()).Distinct().ToList();
             Assert.Equal(new[] { expected[service.GetName().Name!] }, schemas);
         }
