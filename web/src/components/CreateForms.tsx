@@ -94,7 +94,7 @@ export function LeaveForm({ lookups, onDone }: { lookups: Lookups; onDone: () =>
       <Field label={t.employee}><Select value={f.employeeId} onChange={set('employeeId')} options={lookups.employees} placeholder={t.choose} /></Field>
       <Field label={t.type}>
         <select value={f.type} onChange={e => set('type')(e.target.value)}>
-          {['Annual', 'Sick', 'Unpaid'].map(x => <option key={x}>{x}</option>)}
+          {['Annual', 'Sick', 'Unpaid'].map(x => <option key={x} value={x}>{t.v[x]}</option>)}
         </select>
       </Field>
       <Field label={t.startDate}><input required type="date" value={f.startDate} onChange={e => set('startDate')(e.target.value)} /></Field>

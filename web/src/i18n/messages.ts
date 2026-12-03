@@ -1,6 +1,16 @@
 export type Lang = 'en' | 'ar'
 
 const en = {
+  v: {
+    Asset: 'Asset', Liability: 'Liability', Equity: 'Equity', Revenue: 'Revenue', Expense: 'Expense',
+    Draft: 'Draft', Posted: 'Posted', PartiallyPaid: 'Partially paid', Paid: 'Paid', Cancelled: 'Cancelled',
+    Pending: 'Pending', Approved: 'Approved', Rejected: 'Rejected',
+    Annual: 'Annual', Sick: 'Sick', Unpaid: 'Unpaid',
+    Sent: 'Sent', Received: 'Received',
+    'Cash on hand': 'Cash on hand', 'Bank account': 'Bank account', Inventory: 'Inventory',
+    'Accounts receivable': 'Accounts receivable', 'Accounts payable': 'Accounts payable',
+    'Sales revenue': 'Sales revenue', 'Cost of goods sold': 'Cost of goods sold',
+  } as Record<string, string>,
   appName: 'Lumina Woodworks',
   appSub: 'Enterprise Resource Planning',
   login: 'Sign in',
@@ -87,6 +97,16 @@ const en = {
   newInvoice: 'New invoice',
 }
 const ar: typeof en = {
+  v: {
+    Asset: 'أصول', Liability: 'التزامات', Equity: 'حقوق ملكية', Revenue: 'إيرادات', Expense: 'مصروفات',
+    Draft: 'مسودة', Posted: 'مرحّلة', PartiallyPaid: 'مدفوعة جزئيا', Paid: 'مدفوعة', Cancelled: 'ملغاة',
+    Pending: 'قيد الانتظار', Approved: 'موافق عليها', Rejected: 'مرفوضة',
+    Annual: 'سنوية', Sick: 'مرضية', Unpaid: 'بدون راتب',
+    Sent: 'مرسل', Received: 'مستلم',
+    'Cash on hand': 'النقد في الصندوق', 'Bank account': 'الحساب المصرفي', Inventory: 'المخزون',
+    'Accounts receivable': 'الذمم المدينة', 'Accounts payable': 'الذمم الدائنة',
+    'Sales revenue': 'إيرادات المبيعات', 'Cost of goods sold': 'تكلفة البضاعة المباعة',
+  } as Record<string, string>,
   appName: 'لومينا للأخشاب',
   appSub: 'نظام تخطيط موارد المؤسسة',
   login: 'تسجيل الدخول',

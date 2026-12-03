@@ -112,7 +112,7 @@ export default function Inventory() {
         <tbody>
           {orders.map(o => (
             <tr key={o.id}>
-              <td>{o.supplier}</td><td>{o.status}</td><td>{day(o.createdAt)}</td>
+              <td>{o.supplier}</td><td>{t.v[o.status] ?? o.status}</td><td>{day(o.createdAt)}</td>
               <td>{o.lines.map(l => `${l.sku} ×${l.quantity}`).join(', ')}</td>
               <td>{money(o.total)}</td>
               <td className="row-actions">

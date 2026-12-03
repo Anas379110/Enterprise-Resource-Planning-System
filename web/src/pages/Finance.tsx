@@ -92,7 +92,7 @@ export default function Finance() {
         <thead><tr><th>{t.code}</th><th>{t.name}</th><th>{t.type}</th><th>{t.balance}</th></tr></thead>
         <tbody>
           {[...accounts].sort((x, y) => x.code.localeCompare(y.code)).map(a => (
-            <tr key={a.id}><td>{a.code}</td><td>{a.name}</td><td>{a.type}</td><td>{money(a.balance)}</td></tr>
+            <tr key={a.id}><td>{a.code}</td><td>{t.v[a.name] ?? a.name}</td><td>{t.v[a.type] ?? a.type}</td><td>{money(a.balance)}</td></tr>
           ))}
         </tbody>
       </table>
@@ -105,7 +105,7 @@ export default function Finance() {
         <tbody>
           {invoices.map(i => (
             <tr key={i.id}>
-              <td>{i.number}</td><td>{i.customer}</td><td>{i.status}</td>
+              <td>{i.number}</td><td>{i.customer}</td><td>{t.v[i.status] ?? i.status}</td>
               <td>{day(i.issueDate)}</td><td>{day(i.dueDate)}</td>
               <td>{money(i.total)}</td><td>{money(i.paid)}</td><td>{money(i.balance)}</td>
               <td className="row-actions">
@@ -141,7 +141,7 @@ export default function Finance() {
                 {j.memo}
                 <div className="journal-lines">
                   {j.lines.map((l, k) => (
-                    <div key={k}>{l.account}: {money(l.debit)} / {money(l.credit)}</div>
+                    <div key={k}>{t.v[l.account] ?? l.account}: <bdi>{money(l.debit)}</bdi> / <bdi>{money(l.credit)}</bdi></div>
                   ))}
                 </div>
               </td>

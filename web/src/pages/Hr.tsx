@@ -103,7 +103,7 @@ export default function Hr() {
         <tbody>
           {leave.map(l => (
             <tr key={l.id}>
-              <td>{l.employee}</td><td>{l.type}</td><td>{day(l.startDate)}</td><td>{day(l.endDate)}</td><td>{l.status}</td>
+              <td>{l.employee}</td><td>{t.v[l.type] ?? l.type}</td><td>{day(l.startDate)}</td><td>{day(l.endDate)}</td><td>{t.v[l.status] ?? l.status}</td>
               <td className="row-actions">
                 {l.status === 'Pending' && (
                   <>
