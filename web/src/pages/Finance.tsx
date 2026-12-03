@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { useLang } from '../i18n/LangContext'
+import { InvoiceForm, useLookups } from '../components/CreateForms'
 
 type Account = { id: string; code: string; name: string; type: string; balance: number }
 
@@ -26,6 +27,7 @@ type JournalEntry = {
 
 export default function Finance() {
   const { t } = useLang()
+  const { lookups, refresh } = useLookups()
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [journal, setJournal] = useState<JournalEntry[]>([])
@@ -125,6 +127,8 @@ export default function Finance() {
           ))}
         </tbody>
       </table>
+
+      {lookups && <InvoiceForm lookups={lookups} onDone={() => { load(); refresh() }} />}
 
       <h2>{t.journalEntries}</h2>
       <table>

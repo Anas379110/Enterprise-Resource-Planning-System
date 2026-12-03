@@ -91,3 +91,10 @@ tr.low td { color: #b45309; font-weight: 600; }
 .field-inline { display: flex; gap: 0.6rem; align-items: center; }
 .field-inline select { padding: 0.4rem; border-radius: 6px; border: 1px solid var(--border, #ccc); font: inherit; }
 .journal-lines { font-size: 0.8rem; color: var(--muted, #666); margin-top: 0.3rem; }
+
+.create-form { margin: 1rem 0 2rem; padding: 1rem 1.25rem; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.create-form h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; margin-bottom: 0.9rem; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; }
+.field input, .field select { padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: inherit; }
+.create-form button { padding: 0.6rem 1.4rem; }

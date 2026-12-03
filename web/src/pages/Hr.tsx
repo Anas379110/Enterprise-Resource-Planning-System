@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { useLang } from '../i18n/LangContext'
+import { EmployeeForm, LeaveForm, useLookups } from '../components/CreateForms'
 
 type Employee = {
   id: string
@@ -27,6 +28,7 @@ type LeaveRequest = {
 
 export default function Hr() {
   const { t } = useLang()
+  const { lookups, refresh } = useLookups()
   const [employees, setEmployees] = useState<Employee[] | null>(null)
   const [departments, setDepartments] = useState<Department[]>([])
   const [leave, setLeave] = useState<LeaveRequest[]>([])
@@ -91,6 +93,8 @@ export default function Hr() {
         </tbody>
       </table>
 
+      {lookups && <EmployeeForm lookups={lookups} onDone={() => { load(); refresh() }} />}
+
       <h2>{t.leaveRequests}</h2>
       <table>
         <thead>
@@ -112,6 +116,7 @@ export default function Hr() {
           ))}
         </tbody>
       </table>
+      {lookups && <LeaveForm lookups={lookups} onDone={() => { load(); refresh() }} />}
     </section>
   )
 }

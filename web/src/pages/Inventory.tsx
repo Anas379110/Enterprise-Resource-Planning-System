@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { useLang } from '../i18n/LangContext'
+import { ProductForm, PurchaseOrderForm, useLookups } from '../components/CreateForms'
 
 type Product = {
   id: string
@@ -25,6 +26,7 @@ type PurchaseOrder = {
 
 export default function Inventory() {
   const { t } = useLang()
+  const { lookups, refresh } = useLookups()
   const [products, setProducts] = useState<Product[] | null>(null)
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
@@ -84,6 +86,8 @@ export default function Inventory() {
         </tbody>
       </table>
 
+      {lookups && <ProductForm lookups={lookups} onDone={() => { load(); refresh() }} />}
+
       <h2>{t.warehouses}</h2>
       <table>
         <thead><tr><th>{t.name}</th><th>{t.location}</th><th>{t.skusInStock}</th></tr></thead>
@@ -120,6 +124,7 @@ export default function Inventory() {
           ))}
         </tbody>
       </table>
+      {lookups && <PurchaseOrderForm lookups={lookups} onDone={() => { load(); refresh() }} />}
     </section>
   )
 }
