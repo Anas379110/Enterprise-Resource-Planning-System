@@ -64,3 +64,13 @@ Applied from the first architecture review of the skeleton:
 Deferred to the next pass (P2): posting paths behind an application service
 boundary, FK covering indexes, richer input validation attributes,
 integration tests over Testcontainers.
+
+## D8 - Database host: shared Supabase project (schemas hr, inventory, finance, identity)
+Context: the free Supabase plan allows two active projects per account and both slots
+are taken (directory, hms-fictional-isolated-demo). A third project is impossible
+without a paid plan or a new account, both ruled out. Render free Postgres expires
+after 30 days (D2). Decision: the ERP lives in its own schemas inside the fictional
+HMS demo project, under a dedicated database role that owns only those schemas.
+EnsureCreated skips a database that already holds tables, so startup probes
+identity.users and calls CreateTables when the ERP schema is missing.
+Alternatives rejected: pausing a live demo, a new Supabase account (needs approval).

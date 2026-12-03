@@ -4,6 +4,7 @@ using Erp.Api.Data;
 using Erp.Api.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -95,7 +96,14 @@ if (app.Configuration.GetValue<bool>("APPLY_MIGRATIONS", false))
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
     // v1 skeleton: schema created directly; EF migrations land with the CI toolchain pass
-        db.Database.EnsureCreated();
+        // EnsureCreated skips a database that already holds unrelated tables (the free
+        // Supabase project is shared), so probe our own schema and create it explicitly.
+        var creator = db.GetService<Microsoft.EntityFrameworkCore.Storage.IDatabaseCreator>()
+            as Microsoft.EntityFrameworkCore.Storage.RelationalDatabaseCreator;
+        var hasSchema = false;
+        try { hasSchema = db.Users.Any(); hasSchema = true; }
+        catch (Npgsql.PostgresException ex) when (ex.SqlState == "42P01" || ex.SqlState == "3F000") { }
+        if (!hasSchema) creator!.CreateTables();
     if (app.Configuration.GetValue<bool>("SEED_DEMO_DATA", false))
         await DemoSeeder.SeedIfEmpty(db);
 }
