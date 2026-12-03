@@ -69,17 +69,17 @@ export default function Hr() {
     <section>
       {error && <p className="error">{error}</p>}
       <h2>{t.departments}</h2>
-      <table>
+      <div className="table-wrap"><table>
         <thead><tr><th>{t.name}</th><th>{t.positions}</th><th>{t.employees}</th></tr></thead>
         <tbody>
           {departments.map(d => (
             <tr key={d.id}><td>{d.name}</td><td>{d.positions}</td><td>{d.employees}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
 
       <h2>{t.employees}</h2>
-      <table>
+      <div className="table-wrap"><table>
         <thead>
           <tr><th>{t.name}</th><th>{t.email}</th><th>{t.department}</th><th>{t.position}</th><th>{t.hireDate}</th><th>{t.salary}</th></tr>
         </thead>
@@ -91,12 +91,12 @@ export default function Hr() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
 
       {lookups && <EmployeeForm lookups={lookups} onDone={() => { load(); refresh() }} />}
 
       <h2>{t.leaveRequests}</h2>
-      <table>
+      <div className="table-wrap"><table>
         <thead>
           <tr><th>{t.employee}</th><th>{t.type}</th><th>{t.startDate}</th><th>{t.endDate}</th><th>{t.status}</th><th>{t.actions}</th></tr>
         </thead>
@@ -115,7 +115,7 @@ export default function Hr() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       {lookups && <LeaveForm lookups={lookups} onDone={() => { load(); refresh() }} />}
     </section>
   )

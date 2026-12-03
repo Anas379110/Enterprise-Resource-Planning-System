@@ -72,7 +72,7 @@ export default function Inventory() {
     <section>
       {error && <p className="error">{error}</p>}
       <h2>{t.products}</h2>
-      <table>
+      <div className="table-wrap"><table>
         <thead>
           <tr><th>SKU</th><th>{t.name}</th><th>{t.category}</th><th>{t.unitPrice}</th><th>{t.stock}</th><th>{t.reorderLevel}</th></tr>
         </thead>
@@ -84,19 +84,19 @@ export default function Inventory() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
 
       {lookups && <ProductForm lookups={lookups} onDone={() => { load(); refresh() }} />}
 
       <h2>{t.warehouses}</h2>
-      <table>
+      <div className="table-wrap"><table>
         <thead><tr><th>{t.name}</th><th>{t.location}</th><th>{t.skusInStock}</th></tr></thead>
         <tbody>
           {warehouses.map(w => (
             <tr key={w.id}><td>{w.name}</td><td>{w.location}</td><td>{w.stock.length}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
 
       <h2>{t.purchaseOrders}</h2>
       <p className="field-inline">
@@ -105,7 +105,7 @@ export default function Inventory() {
           {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select>
       </p>
-      <table>
+      <div className="table-wrap"><table>
         <thead>
           <tr><th>{t.supplier}</th><th>{t.status}</th><th>{t.created}</th><th>{t.lines}</th><th>{t.total}</th><th>{t.actions}</th></tr>
         </thead>
@@ -123,7 +123,7 @@ export default function Inventory() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       {lookups && <PurchaseOrderForm lookups={lookups} onDone={() => { load(); refresh() }} />}
     </section>
   )

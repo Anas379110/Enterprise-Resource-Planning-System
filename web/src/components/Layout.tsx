@@ -1,10 +1,12 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useLang } from '../i18n/LangContext'
 
 export default function Layout() {
   const { user, logout } = useAuth()
   const { t, toggle, lang } = useLang()
+  const { pathname } = useLocation()
+  const title = pathname.startsWith('/hr') ? t.hr : pathname.startsWith('/inventory') ? t.inventory : pathname.startsWith('/finance') ? t.finance : t.dashboard
   return (
     <div className="shell">
       <aside>
@@ -24,7 +26,7 @@ export default function Layout() {
           <button className="ghost" onClick={logout}>{t.logout}</button>
         </div>
       </aside>
-      <main><Outlet /></main>
+      <main><h1 className="page-title">{title}</h1><Outlet /></main>
     </div>
   )
 }

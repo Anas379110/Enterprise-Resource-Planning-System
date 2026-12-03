@@ -88,17 +88,18 @@ export default function Finance() {
     <section>
       {error && <p className="error">{error}</p>}
       <h2>{t.chartOfAccounts}</h2>
-      <table>
+      <div className="table-wrap"><table>
         <thead><tr><th>{t.code}</th><th>{t.name}</th><th>{t.type}</th><th>{t.balance}</th></tr></thead>
         <tbody>
           {[...accounts].sort((x, y) => x.code.localeCompare(y.code)).map(a => (
-            <tr key={a.id}><td>{a.code}</td><td>{t.v[a.name] ?? a.name}</td><td>{t.v[a.type] ?? a.type}</td><td>{money(a.balance)}</td></tr>
+            <tr key={a.id}><td>{a.code}</td><td>{t.v[a.name] ?? a.name}</td><td>{t.v[a.type] ?? a.type}</td><td>{money(a.type === 'Revenue' || a.type === 'Liability' || a.type === 'Equity' ? -a.balance : a.balance)}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
 
+      <p className="table-note">{t.creditNote}</p>
       <h2>{t.invoices}</h2>
-      <table>
+      <div className="table-wrap"><table>
         <thead>
           <tr><th>{t.number}</th><th>{t.customer}</th><th>{t.status}</th><th>{t.issueDate}</th><th>{t.dueDate}</th><th>{t.total}</th><th>{t.paid}</th><th>{t.balance}</th><th>{t.actions}</th></tr>
         </thead>
@@ -126,12 +127,12 @@ export default function Finance() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
 
       {lookups && <InvoiceForm lookups={lookups} onDone={() => { load(); refresh() }} />}
 
       <h2>{t.journalEntries}</h2>
-      <table>
+      <div className="table-wrap"><table>
         <thead><tr><th>{t.date}</th><th>{t.memo}</th><th>{t.debit}</th><th>{t.credit}</th></tr></thead>
         <tbody>
           {journal.map(j => (
@@ -150,7 +151,7 @@ export default function Finance() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </section>
   )
 }
