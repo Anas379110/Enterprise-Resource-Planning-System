@@ -92,7 +92,7 @@ export default function Finance() {
         <thead><tr><th>{t.code}</th><th>{t.name}</th><th>{t.type}</th><th>{t.balance}</th></tr></thead>
         <tbody>
           {[...accounts].sort((x, y) => x.code.localeCompare(y.code)).map(a => (
-            <tr key={a.id}><td>{a.code}</td><td>{t.v[a.name] ?? a.name}</td><td>{t.v[a.type] ?? a.type}</td><td>{money(a.type === 'Revenue' || a.type === 'Liability' || a.type === 'Equity' ? -a.balance : a.balance)}</td></tr>
+            <tr key={a.id}><td>{a.code}</td><td>{t.v[a.name] ?? a.name}</td><td>{t.v[a.type] ?? a.type}</td><td>{money(a.type === 'Revenue' || a.type === 'Liability' || a.type === 'Equity' ? (a.balance === 0 ? 0 : -a.balance) : a.balance)}</td></tr>
           ))}
         </tbody>
       </table></div>
