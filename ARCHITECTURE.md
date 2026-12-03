@@ -13,7 +13,7 @@ service without changing its contracts.
 | Finance | money and documents | Account, JournalEntry, Invoice, Payment, Customer, Vendor |
 | Reporting | read models over the other modules | dashboard projections, no owned writes |
 
-Module rules: each module owns its schema (EF Core per-module DbContext),
+Module rules: each module owns its database schema (one shared ErpDbContext, per-module schema namespaces; a per-module DbContext split is deferred until a module needs independent scaling),
 talks to other modules only through public application interfaces, and never
 reads another module's tables directly. Cross-module events (e.g.
 PurchaseOrderReceived -> stock increase -> journal posting) go through an
@@ -36,4 +36,4 @@ explicit invalidation on writes.
 ## Testing
 Unit tests per module (domain + application), integration tests over the
 API with Testcontainers (postgres), architecture tests enforcing module
-boundaries (no cross-module DbContext usage).
+boundaries (entities never reference another module's entities).
