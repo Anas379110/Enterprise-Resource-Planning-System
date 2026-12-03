@@ -10,7 +10,7 @@ on:
 jobs:
   jenkinsfile:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Run the Jenkinsfile on Jenkins in a container
