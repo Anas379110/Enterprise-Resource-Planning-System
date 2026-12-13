@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
-import { api } from './api'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { api, SESSION_EXPIRED_EVENT } from './api'
 
 type User = { fullName: string; role: string }
 type AuthState = {
@@ -15,6 +15,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const raw = localStorage.getItem('erp_user')
     return raw ? (JSON.parse(raw) as User) : null
   })
+
+  useEffect(() => {
+    const onExpired = () => setUser(null)
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+  }, [])
 
   async function login(email: string, password: string) {
     const res = await api<{ token: string; user: User }>('/auth/login', {
